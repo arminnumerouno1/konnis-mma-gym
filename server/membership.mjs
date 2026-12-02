@@ -639,9 +639,11 @@ export function createMembershipHandler({ dataDir, env, fetchImpl = fetch }) {
         try {
           const fresh = await members.load()
           const storedMember = fresh.members.find((row) => row.id === record.id) || claimed.member || record
+          // Undefined-Felder aus dem Signup dürfen gespeicherte Daten (z. B. Startdatum) nicht überschreiben.
+          const defined = Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined))
           const mailed = await sendGuardianMandateEmail(env, {
             ...storedMember,
-            ...record,
+            ...defined,
             checkinCode: storedMember.checkinCode || record.checkinCode,
           })
           if (mailed !== 'skipped') {

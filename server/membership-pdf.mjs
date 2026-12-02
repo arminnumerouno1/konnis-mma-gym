@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { GYM_BANK, spacedIban as spaceGymIban } from './gym-bank.mjs'
 import { first50SeatLabel } from './invite.mjs'
-import { germanDate, memberBillingStart } from './member-model.mjs'
+import { germanDate, memberBillingStart, requireStartDate } from './member-model.mjs'
 import { trainingHasStarted } from './opening.mjs'
 
 const A4 = [595.28, 841.89]
@@ -313,6 +313,7 @@ function spacedIban(iban) {
 }
 
 export async function buildContractPdf(record, { paper = false, creditorId = '', returnCopy = false } = {}) {
+  requireStartDate(record)
   if (paper) return buildPaperContractPdf(record, creditorId, { returnCopy })
   const who = whoOf(record)
   const { formatted, unit, term } = moneyOf(record)
@@ -654,6 +655,7 @@ export async function buildTransferNoticePdf(record) {
 
 /** Elternvollmacht: nass zu unterschreiben und an das Studio zurückzusenden. */
 export async function buildGuardianMandatePdf(record) {
+  requireStartDate(record)
   const who = whoOf(record)
   const { formatted, unit, term } = moneyOf(record)
   const blank = '____________________'
