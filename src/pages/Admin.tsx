@@ -3231,6 +3231,8 @@ function MemberPane({
   const [editing, setEditing] = useState(false)
   const [reminderStage, setReminderStage] = useState('reminder')
   const [reminderNote, setReminderNote] = useState<string | null>(null)
+  const [mandateNote, setMandateNote] = useState<string | null>(null)
+  const [mandateSending, setMandateSending] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
   const photoInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -3275,17 +3277,21 @@ function MemberPane({
 
   async function sendGuardianMandate() {
     setSending(true)
+    setMandateSending(true)
     setPaneError(null)
+    setMandateNote(null)
     const { data } = await api('/api/admin', {
       method: 'POST',
       body: JSON.stringify({ action: 'sendGuardianMandate', id: member.id }),
     })
     setSending(false)
+    setMandateSending(false)
     if (!data.ok) {
       setPaneError(errorText(data.error))
       return
     }
     if (data.member) onReplace(data.member)
+    setMandateNote(`Elternvollmacht erneut gesendet an ${guardian.email}.`)
   }
 
   async function sendReminder(force = false) {
@@ -3951,9 +3957,10 @@ function MemberPane({
               disabled={busy || sending || !guardian.email}
               onClick={() => void sendGuardianMandate()}
             >
-              Vollmacht erneut senden
+              {mandateSending ? 'Wird gesendet…' : 'Vollmacht erneut senden'}
             </button>
           </div>
+          {mandateNote ? <p className="admin-ok">{mandateNote}</p> : null}
           <div className="admin-docs" style={{ marginTop: '1rem' }}>
             <DocSlot
               memberId={member.id}
