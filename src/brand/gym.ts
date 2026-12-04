@@ -56,7 +56,7 @@ export const GYM = {
   },
   hoursNote: 'Anhand des Kursplans. Feiertage und Änderungen möglich.',
   siteBy: {
-    name: 'Armin Scholtz',
+    name: 'Scholtz-Webdesign',
     url: 'https://www.scholtz-webdesign.de/',
   },
 } as const
