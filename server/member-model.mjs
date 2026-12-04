@@ -25,12 +25,12 @@ export function germanDate(iso) {
 }
 
 /**
- * Vertragsbeginn für Vertrag, Vollmacht und Mails. Ohne gesetztes Datum oder nicht am 1. eines Monats
- * wird abgebrochen, damit nie der Standard (1. November) in ein Dokument rutscht.
+ * Vertragsbeginn für Vertrag, Vollmacht und Mails. Ohne gültiges ISO-Datum
+ * wird abgebrochen, damit nie ein fehlendes Startdatum still auf den 1. November fällt.
  */
 export function requireStartDate(member) {
   const start = String(member?.startDate ?? '')
-  if (!/^\d{4}-\d{2}-01$/.test(start)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) {
     const error = new Error('startdate_invalid')
     error.code = 'startdate_invalid'
     throw error

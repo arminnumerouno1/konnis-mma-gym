@@ -12,7 +12,8 @@ const FILE_NAME = 'checkins.json'
 const BLOB_PATH = 'konni/checkins.json'
 const MAX_BODY = 4096
 const RATE_WINDOW_MS = 10 * 60 * 1000
-const RATE_MAX = 20
+// Alle im Gym-WLAN teilen sich eine IP — 20 war bei vollen Kursen zu niedrig.
+const RATE_MAX = 200
 const hits = new Map()
 
 async function readJsonFile(file) {
