@@ -335,7 +335,13 @@ export function ensurePayments(member, today = isoDate()) {
     const due = today >= `${cursor}-01` && today >= start
     const prev = byKey.get(key)
     if (prev) {
-      if (held && (prev.status === 'open' || prev.status === 'failed')) {
+      if (member.status === 'withdrawn' && (prev.status === 'open' || prev.status === 'failed')) {
+        rows.push({
+          ...prev,
+          status: 'waived',
+          note: prev.note || 'Widerruf — kein Beitrag fällig',
+        })
+      } else if (held && (prev.status === 'open' || prev.status === 'failed')) {
         rows.push({
           ...prev,
           status: 'upcoming',

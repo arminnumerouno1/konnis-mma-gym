@@ -4151,7 +4151,8 @@ function MemberPane({
         ))}
       </div>
 
-      {(member.payments ?? []).some((row) => row.status === 'open' || row.status === 'failed') ? (
+      {member.status !== 'withdrawn' &&
+      (member.payments ?? []).some((row) => row.status === 'open' || row.status === 'failed') ? (
         <section className="admin-block is-alert">
           <h3>Mahnung / Ausgleich</h3>
           <p className="admin-muted">
