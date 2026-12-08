@@ -314,7 +314,12 @@ export function ensurePayments(member, today = isoDate()) {
   const startYm = ymOf(start)
   const todayYm = ymOf(today)
   let lastYm = startYm > todayYm ? startYm : todayYm
-  if (member.status === 'paused') {
+  if (isFormerMember(member.status)) {
+    // Nach Widerruf/Kündigung keine neuen offenen Monate bis „heute“ erzeugen.
+    const stopOn = member.cancelEffectiveOn || member.cancelledAt || member.endDate || start
+    const stopYm = ymOf(String(stopOn).slice(0, 10))
+    lastYm = stopYm && stopYm < lastYm ? stopYm : startYm
+  } else if (member.status === 'paused') {
     const horizon = addMonthsIso(`${todayYm}-01`, 14)?.slice(0, 7)
     if (horizon && horizon > lastYm) lastYm = horizon
     if (member.endDate) {
@@ -405,6 +410,8 @@ export function payStatusThisMonth(member, today = isoDate()) {
 /** Offene oder nicht erhaltene Beiträge (Monate, Day Pass, Aufnahmegebühr). */
 export function openPaymentRows(member, today = isoDate()) {
   if (billingHeld(member)) return []
+  // Gekündigt / Widerruf / beendet: keine offenen Beiträge mehr anzeigen.
+  if (isFormerMember(member.status)) return []
   const ready = ensurePayments(member, today)
   return (ready.payments ?? []).filter(
     (row) =>

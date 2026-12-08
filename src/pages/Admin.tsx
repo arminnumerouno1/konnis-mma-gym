@@ -3112,7 +3112,9 @@ export function Admin() {
                     {row.minor ? <em> U18</em> : null}
                     {row.isNew ? <span className="admin-new">Neu online</span> : null}
                   </strong>
-                  {row.payMethod === 'transfer' ||
+                  {row.status === 'withdrawn' ||
+                  row.status === 'cancelled' ||
+                  row.payMethod === 'transfer' ||
                   row.payMethod === 'card' ||
                   row.guardianMissing ||
                   row.bankMissing ||
@@ -3121,6 +3123,8 @@ export function Admin() {
                   (!row.hasPhoto && row.plan !== 'daypass') ||
                   (row.openCount ?? 0) > 0 ? (
                     <span className="admin-flags">
+                      {row.status === 'withdrawn' ? <span className="admin-flag">Widerrufen</span> : null}
+                      {row.status === 'cancelled' ? <span className="admin-flag">Gekündigt</span> : null}
                       {row.payMethod === 'transfer' ? <span className="admin-flag is-ok">Banküberweisung</span> : null}
                       {row.payMethod === 'card' && !row.bankMissing ? (
                         <span className="admin-flag is-ok">Karte / Apple Pay</span>
@@ -3134,14 +3138,14 @@ export function Admin() {
                       {row.contractMissing ? <span className="admin-flag">Vertrag fehlt</span> : null}
                       {row.guardianMissing ? <span className="admin-flag">Elternvollmacht fehlt</span> : null}
                       {row.bankMissing ? <span className="admin-flag">Kontodaten fehlen</span> : null}
-                      {!row.hasPhoto && row.plan !== 'daypass' ? (
+                      {!row.hasPhoto && row.plan !== 'daypass' && row.status !== 'withdrawn' && row.status !== 'cancelled' ? (
                         <span className="admin-flag">Portrait fehlt</span>
                       ) : null}
                     </span>
                   ) : null}
                   <small>
                     {STATUS_LABEL[row.status]} · {row.planName} · {euro(row.price)} · Start {deDate(row.startDate)}
-                    {row.plan !== 'daypass'
+                    {row.plan !== 'daypass' && row.status !== 'withdrawn' && row.status !== 'cancelled'
                       ? ` · ${row.checkinCount ?? 0}× da${
                           row.checkinWeekLimit
                             ? ` · Woche ${row.checkinThisWeek ?? 0}/${row.checkinWeekLimit}`
@@ -3153,9 +3157,13 @@ export function Admin() {
                 <span className="admin-row-meta">
                   <PayPill status={row.payThisMonth} />
                   <small>
-                    {row.cancel?.canCancelNow
-                      ? `Kündbar zum ${deDate(row.cancel.nextEnd)}`
-                      : `Laufzeit bis ${deDate(row.cancel?.termEnd)}`}
+                    {row.status === 'withdrawn'
+                      ? `Widerrufen${row.cancel?.termEnd ? ` · ${deDate(row.cancel.termEnd)}` : ''}`
+                      : row.status === 'cancelled'
+                        ? `Gekündigt${row.cancel?.termEnd ? ` bis ${deDate(row.cancel.termEnd)}` : ''}`
+                        : row.cancel?.canCancelNow
+                          ? `Kündbar zum ${deDate(row.cancel.nextEnd)}`
+                          : `Laufzeit bis ${deDate(row.cancel?.termEnd)}`}
                   </small>
                 </span>
               </button>
@@ -3689,10 +3697,19 @@ function MemberPane({
         <div>
           <dt>{member.status === 'withdrawn' ? 'Widerruf' : 'Kündigung'}</dt>
           <dd>
-            {member.cancel?.canCancelNow ? 'Jetzt möglich' : 'Gerade nicht zum Wunschtermin'}
-            <br />
-            Nächstes Ende: {deDate(member.cancel?.nextEnd)}
-            {member.cancel?.deadline ? ` · Frist ${deDate(member.cancel.deadline)}` : ''}
+            {member.status === 'withdrawn' ? (
+              <>
+                Widerrufen
+                {member.cancel?.termEnd ? ` · ${deDate(member.cancel.termEnd)}` : ''}
+              </>
+            ) : (
+              <>
+                {member.cancel?.canCancelNow ? 'Jetzt möglich' : 'Gerade nicht zum Wunschtermin'}
+                <br />
+                Nächstes Ende: {deDate(member.cancel?.nextEnd)}
+                {member.cancel?.deadline ? ` · Frist ${deDate(member.cancel.deadline)}` : ''}
+              </>
+            )}
             <br />
             <small>{member.cancel?.hint}</small>
             {member.onlineCancelAt ? (
