@@ -46,7 +46,7 @@ type MemberList = {
   bankMissing: boolean
   guardianMissing: boolean
   contractMissing: boolean
-  payMethod?: 'transfer' | 'card' | null
+  payMethod?: 'transfer' | 'card' | 'sepa' | null
   isNew: boolean
   stripeLinked: boolean
   payThisMonth: PayStatus
@@ -93,6 +93,7 @@ type MemberDetail = MemberList & {
     billingStart?: string | null
     chargeNow?: boolean
     delay?: string
+    collection?: 'card' | 'sepa'
     payMethod?: string
     transfer?: { iban?: string; bic?: string; holder?: string; bank?: string; amount?: number }
   } | null
@@ -541,7 +542,7 @@ type DuesRow = {
   price: number
   status: MemberStatus
   startDate: string
-  payMethod: 'transfer' | 'card' | null
+  payMethod: 'transfer' | 'card' | 'sepa' | null
   openCount: number
   openAmount: number
   openPeriods: string[]
@@ -902,7 +903,13 @@ function DuesPanel({
       return
     }
     const methodLabel =
-      payMethod === 'transfer' ? 'Überweiser' : payMethod === 'card' ? 'Kartenmitglieder' : 'alle mit offenem Beitrag'
+      payMethod === 'transfer'
+        ? 'Überweiser'
+        : payMethod === 'sepa'
+          ? 'SEPA-Lastschriften'
+          : payMethod === 'card'
+            ? 'Kartenmitglieder'
+            : 'alle mit offenem Beitrag'
     if (
       !window.confirm(
         `${periodLabel(period)} für ${methodLabel} als gezahlt markieren? Betroffen laut Liste: ${totals.people} · ${euro(totals.amount)}.`,
@@ -1033,6 +1040,7 @@ function DuesPanel({
           <option value="">Alle Zahlungsarten</option>
           <option value="transfer">Banküberweisung</option>
           <option value="card">Karte / Apple Pay</option>
+          <option value="sepa">SEPA</option>
         </select>
         <label className="admin-month">
           <span>Monat</span>
@@ -1176,7 +1184,7 @@ function DuesPanel({
                 </td>
                 <td className="is-bad">{euro(row.openAmount)}</td>
                 <td>
-                  {row.payMethod === 'transfer' ? 'Überweisung' : row.payMethod === 'card' ? 'Karte' : '—'}
+                  {row.payMethod === 'transfer' ? 'Überweisung' : row.payMethod === 'sepa' ? 'SEPA' : row.payMethod === 'card' ? 'Karte' : '—'}
                 </td>
                 <td>
                   {row.lastReminderAt ? (
@@ -3086,6 +3094,7 @@ export function Admin() {
           <option value="">Alle Zahlungsarten</option>
           <option value="transfer">Banküberweisung</option>
           <option value="card">Karte / Apple Pay</option>
+          <option value="sepa">SEPA</option>
         </select>
         <select value={photo} onChange={(event) => setPhoto(event.target.value)}>
           <option value="">Foto alle</option>
@@ -3127,6 +3136,7 @@ export function Admin() {
                   row.status === 'cancelled' ||
                   row.payMethod === 'transfer' ||
                   row.payMethod === 'card' ||
+                  row.payMethod === 'sepa' ||
                   row.guardianMissing ||
                   row.bankMissing ||
                   row.contractMissing ||
@@ -3137,6 +3147,7 @@ export function Admin() {
                       {row.status === 'withdrawn' ? <span className="admin-flag">Widerrufen</span> : null}
                       {row.status === 'cancelled' ? <span className="admin-flag">Gekündigt</span> : null}
                       {row.payMethod === 'transfer' ? <span className="admin-flag is-ok">Banküberweisung</span> : null}
+                      {row.payMethod === 'sepa' ? <span className="admin-flag is-ok">SEPA</span> : null}
                       {row.payMethod === 'card' && !row.bankMissing ? (
                         <span className="admin-flag is-ok">Karte / Apple Pay</span>
                       ) : null}
@@ -4108,7 +4119,13 @@ function MemberPane({
         </section>
       ) : member.plan !== 'daypass' ? (
         <section className={`admin-block ${member.bank?.iban && !member.bank.mandateSignedAt ? 'is-alert' : ''}`}>
-          <h3>{member.bank?.iban ? 'Kontodaten für Lastschrift' : 'Zahlung: Karte / Apple Pay'}</h3>
+          <h3>
+            {member.bank?.iban
+              ? 'Kontodaten für Lastschrift'
+              : member.stripe?.collection === 'sepa'
+                ? 'Zahlung: SEPA'
+                : 'Zahlung: Karte / Apple Pay'}
+          </h3>
           <p className="admin-muted">
             {member.bank?.iban
               ? 'Papier-Mandat nur vollständig, wenn die Unterschrift da ist. Online läuft SEPA über Stripe Checkout.'

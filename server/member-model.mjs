@@ -441,6 +441,14 @@ export function openDuesOf(member, today = isoDate()) {
   }
 }
 
+/** Überweisung, Karte oder SEPA. SEPA bleibt in den Daten `card` und steht zusätzlich auf stripe.collection. */
+export function payRail(member) {
+  if (member?.payMethod === 'transfer') return 'transfer'
+  if (member?.stripe?.collection === 'sepa') return 'sepa'
+  if (member?.payMethod === 'card') return 'card'
+  return null
+}
+
 export function duesListItem(member, today = isoDate()) {
   const ready = ensurePayments(member, today)
   const dues = openDuesOf(ready, today)
@@ -456,7 +464,7 @@ export function duesListItem(member, today = isoDate()) {
     price: ready.price,
     status: ready.status,
     startDate: ready.startDate,
-    payMethod: ready.payMethod === 'transfer' ? 'transfer' : ready.payMethod === 'card' ? 'card' : null,
+    payMethod: payRail(ready),
     openCount: dues.openCount,
     openAmount: dues.openAmount,
     openPeriods: dues.openPeriods,
@@ -506,7 +514,7 @@ export function listMember(member, today = isoDate()) {
     bankMissing: bankMissing(view),
     guardianMissing: guardianMissing(view),
     contractMissing: contractMissing(view),
-    payMethod: view.payMethod === 'transfer' ? 'transfer' : view.payMethod === 'card' ? 'card' : null,
+    payMethod: payRail(view),
     isNew: view.source === 'online' && !view.reviewedAt,
     stripeLinked: Boolean(view.stripe?.customerId),
     payThisMonth: view.payThisMonth,

@@ -11,6 +11,7 @@ import {
   isoDate,
   isValidIban,
   memberFromSignup,
+  payRail,
   payStatusThisMonth,
   setPayment,
   termEndDate,
@@ -33,6 +34,9 @@ assert(termEndDate('2026-11-02', 24) === '2028-11-01', '24 month term end')
 assert(cancelDeadlineDate('2026-11-02', 24) === '2028-10-01', '24 month cancel deadline')
 assert(termEndDate('2026-11-02', 12) === '2027-11-01', '12 month term end')
 assert(addMonthsIso('2026-01-31', 1) === '2026-02-28', 'month clamp')
+assert(payRail({ payMethod: 'card', stripe: { collection: 'sepa' } }) === 'sepa', 'sepa collection filters separately')
+assert(payRail({ payMethod: 'card' }) === 'card', 'card without collection stays card')
+assert(payRail({ payMethod: 'transfer', stripe: { collection: 'sepa' } }) === 'transfer', 'transfer wins over sepa')
 
 const standard = memberFromSignup({
   id: 'm1',

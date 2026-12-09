@@ -340,7 +340,7 @@ function matches(member, { q, plan, status, pay, payMethod, joined, photo }, tod
   if (plan && member.plan !== plan) return false
   if (status && member.status !== status) return false
   if (pay && view.payThisMonth !== pay) return false
-  if (payMethod === 'transfer' || payMethod === 'card') {
+  if (payMethod === 'transfer' || payMethod === 'card' || payMethod === 'sepa') {
     if (view.payMethod !== payMethod) return false
   }
   if (!q) return true
@@ -360,7 +360,7 @@ function buildDues(members, { q, payMethod, period }, today) {
   for (const member of members) {
     let item = duesListItem(member, today)
     if (!item) continue
-    if (payMethod === 'transfer' || payMethod === 'card') {
+    if (payMethod === 'transfer' || payMethod === 'card' || payMethod === 'sepa') {
       if (item.payMethod !== payMethod) continue
     }
     if (month) {

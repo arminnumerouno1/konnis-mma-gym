@@ -111,6 +111,57 @@ function stripeId(value) {
   return ''
 }
 
+async function stripeGet(fetchImpl, key, path) {
+  const response = await fetchImpl(`https://api.stripe.com/v1/${path}`, {
+    headers: { authorization: `Bearer ${key}` },
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !data || typeof data !== 'object') return null
+  return data
+}
+
+/** Karte oder SEPA anhand der Zahlungsart am Abo, sonst am Kunden. */
+async function lookupCollection(fetchImpl, key, object) {
+  if (!key || !object) return ''
+  const subscriptionId = stripeId(object.subscription)
+  const customerId = stripeId(object.customer)
+  let methodId = ''
+  if (subscriptionId) {
+    const subscription = await stripeGet(fetchImpl, key, `subscriptions/${subscriptionId}`)
+    methodId = stripeId(subscription?.default_payment_method)
+  }
+  if (!methodId && customerId) {
+    const customer = await stripeGet(fetchImpl, key, `customers/${customerId}`)
+    methodId = stripeId(customer?.invoice_settings?.default_payment_method)
+  }
+  if (!methodId) return ''
+  const method = await stripeGet(fetchImpl, key, `payment_methods/${methodId}`)
+  if (method?.type === 'sepa_debit') return 'sepa'
+  if (method?.type === 'card') return 'card'
+  return ''
+}
+
+async function rememberCollection(store, fetchImpl, key, object) {
+  const collection = await lookupCollection(fetchImpl, key, object)
+  if (collection !== 'card' && collection !== 'sepa') return
+  const memberId = String(object?.metadata?.memberId || object?.client_reference_id || '')
+  const customerId = stripeId(object?.customer)
+  await store.update((fresh) => {
+    if (!Array.isArray(fresh.members)) return fresh
+    const index = fresh.members.findIndex(
+      (row) => row.id === memberId || (customerId && row.stripe?.customerId === customerId),
+    )
+    if (index < 0) return fresh
+    if (fresh.members[index].stripe?.collection === collection) return fresh
+    fresh.members[index] = {
+      ...fresh.members[index],
+      stripe: { ...(fresh.members[index].stripe ?? {}), collection },
+      updatedAt: new Date().toISOString(),
+    }
+    return fresh
+  })
+}
+
 function lineLooksLikeSignupFee(line) {
   const bits = [
     line?.description,
@@ -465,6 +516,11 @@ export function createStripeHandler({
       return
     }
     try {
+      await rememberCollection(store, fetchImpl, key, session)
+    } catch (error) {
+      console.error('[stripe] collection', error)
+    }
+    try {
       const mailed = await deliverContractMail(store, env, result, session)
       reply(res, 200, { ok: true, mailed: mailed.mail === 'sent' })
     } catch (error) {
@@ -515,6 +571,13 @@ export function createStripeHandler({
       result = applyStripeEvent(db, normalized)
       return db
     })
+    if (result?.handled) {
+      try {
+        await rememberCollection(store, fetchImpl, env.STRIPE_SECRET_KEY?.trim() || '', event?.data?.object)
+      } catch (error) {
+        console.error('[stripe] collection', error)
+      }
+    }
     if (result && !result.handled && result.reason === 'unmatched') {
       console.warn('[stripe] no member for', event.type, event.data?.object?.id, event.data?.object?.customer_email)
     }
