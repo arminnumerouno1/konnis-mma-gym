@@ -586,6 +586,12 @@ assert(
     kid3Up.data.member.docs?.guardian,
   'guardian scan activates minor',
 )
+assert(
+  kid3Up.data.guardianRelease &&
+    kid3Up.data.guardianRelease.payLinkSent === false &&
+    kid3Up.data.guardianRelease.checkinCodeSent === false,
+  'guardian release reports auto-mail flags without stripe/mail',
+)
 
 const moved = await post({
   action: 'update',

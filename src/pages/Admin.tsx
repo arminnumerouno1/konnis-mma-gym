@@ -623,6 +623,17 @@ const DOC_MAX = 4_000_000
 
 type DocMeta = { name: string; type: string; size: number; uploadedAt: string }
 
+type GuardianReleaseInfo = { payLinkSent?: boolean; checkinCodeSent?: boolean }
+
+function guardianReleaseNote(release?: GuardianReleaseInfo | null) {
+  if (!release) return null
+  const parts: string[] = []
+  if (release.payLinkSent) parts.push('Zahlungslink')
+  if (release.checkinCodeSent) parts.push('Check-in-Code')
+  if (parts.length) return `${parts.join(' und ')} automatisch gesendet.`
+  return 'Elternvollmacht freigegeben.'
+}
+
 function DocSlot({
   memberId,
   kind,
@@ -638,7 +649,7 @@ function DocSlot({
   hint: string
   doc?: DocMeta
   busy: boolean
-  onChanged: (member: MemberDetail) => void
+  onChanged: (member: MemberDetail, extra?: { guardianRelease?: GuardianReleaseInfo }) => void
 }) {
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -671,7 +682,7 @@ function DocSlot({
         setError(data.error === 'doctype' ? 'Nur PDF oder Foto (JPG, PNG).' : 'Hochladen hat nicht geklappt.')
         return
       }
-      onChanged(data.member)
+      onChanged(data.member, { guardianRelease: data.guardianRelease })
     } catch {
       setError('Datei konnte nicht gelesen werden. Als PDF oder JPG versuchen.')
     } finally {
@@ -3260,6 +3271,22 @@ function MemberPane({
 
   async function save(payload: Record<string, unknown>) {
     setPaneError(null)
+    if (payload.guardian !== undefined) {
+      setSending(true)
+      const { data } = await api('/api/admin', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'update', id: member.id, ...payload }),
+      })
+      setSending(false)
+      if (!data.ok) {
+        setPaneError(errorText(data.error))
+        return
+      }
+      if (data.member) onReplace(data.member)
+      const note = guardianReleaseNote(data.guardianRelease)
+      if (note) setMandateNote(note)
+      return
+    }
     const error = await onPatch(payload)
     if (error) setPaneError(errorText(error))
   }
@@ -3961,7 +3988,7 @@ function MemberPane({
           <p className="admin-muted">
             {member.guardian?.signedAt
               ? `Vollmacht liegt vor (${member.guardian.signedVia === 'paper' ? 'Papier/Scan' : member.guardian.signedVia || 'erfasst'}, ${deDate(member.guardian.signedAt)}). Zahlung und Training sind freigegeben.`
-              : 'Ohne unterschriebene Elternvollmacht kein Training und keine Abbuchung. Status bleibt „Angemeldet“. Vollmacht-PDF geht an die Eltern-Mail; Scan hier hochladen oder Häkchen setzen, sobald sie zurück ist.'}
+              : 'Ohne unterschriebene Elternvollmacht kein Training und keine Abbuchung. Status bleibt „Angemeldet“. Vollmacht-PDF geht an die Eltern-Mail. Scan hier hochladen oder Häkchen setzen — dann gehen Zahlungslink und Check-in-Code automatisch raus.'}
           </p>
           <GuardianFields value={guardian} onChange={setGuardian} />
           <div className="admin-inline">
@@ -3986,7 +4013,11 @@ function MemberPane({
               hint="PDF-Scan oder Handyfoto der vollständig ausgefüllten und unterschriebenen Vollmacht."
               doc={member.docs?.guardian}
               busy={busy}
-              onChanged={onReplace}
+              onChanged={(next, extra) => {
+                onReplace(next)
+                const note = guardianReleaseNote(extra?.guardianRelease)
+                if (note) setMandateNote(note)
+              }}
             />
           </div>
         </section>

@@ -911,6 +911,100 @@ export function createAdminHandler({
     return readSession(key, token, epoch)
   }
 
+  /**
+   * Nach erstmaliger Elternvollmacht: Zahlungslink + Check-in-Code automatisch.
+   * Vertrags-Startdatum bleibt unverändert.
+   */
+  async function releaseMinorAfterGuardian(before, after, { req, today }) {
+    const empty = { member: after, payLinkSent: false, checkinCodeSent: false }
+    const justSigned = Boolean(after?.minor && after?.guardian?.signedAt && !before?.guardian?.signedAt)
+    if (!justSigned || !after?.id) return empty
+
+    let next = after
+    const at = new Date().toISOString()
+    let payLinkSent = false
+    let checkinCodeSent = false
+
+    const needsPayLink =
+      next.plan !== 'daypass' &&
+      next.payMethod !== 'transfer' &&
+      !next.stripe?.subscriptionId
+
+    if (needsPayLink) {
+      const secretKey = env.STRIPE_SECRET_KEY?.trim() || ''
+      if (secretKey) {
+        try {
+          const session = await createCheckoutSession({
+            secret: secretKey,
+            member: next,
+            origin: siteOrigin(req, env),
+            fetchImpl,
+            confirmSecret: env.STRIPE_WEBHOOK_SECRET?.trim() || secretKey,
+          })
+          if (session.ok && session.url) {
+            const mailed = await sendPayLink(env, next, session.url, {
+              billingStart: session.billingStart || next.startDate || '',
+            })
+            if (mailed && mailed !== 'skipped') {
+              payLinkSent = true
+              next = {
+                ...next,
+                contractMail:
+                  next.contractMail === 'guardian_pending' ? 'after_payment' : next.contractMail,
+                stripe: {
+                  ...(next.stripe ?? {}),
+                  checkoutSessionId: session.id,
+                  billingStart: session.billingStart || BILLING_START,
+                  chargeNow: Boolean(session.chargeNow),
+                  delay: session.delay,
+                },
+                payLinkAt: at,
+                updatedAt: at,
+              }
+            }
+          } else {
+            console.error('[admin] guardian release checkout failed', session?.detail || session?.error)
+          }
+        } catch (error) {
+          console.error('[admin] guardian release pay link failed', error)
+        }
+      }
+    }
+
+    if (next.checkinCode && !next.checkinCodeMailAt) {
+      try {
+        const mailed = await sendCheckinCode(env, next)
+        if (mailed && mailed !== 'skipped') {
+          checkinCodeSent = true
+          next = { ...next, checkinCodeMailAt: at, updatedAt: at }
+        }
+      } catch (error) {
+        console.error('[admin] guardian release checkin code failed', error)
+      }
+    }
+
+    if (next !== after) {
+      let saved = next
+      await store.update((db) => {
+        const index = db.members.findIndex((row) => row.id === next.id)
+        if (index < 0) return db
+        db.members[index] = {
+          ...db.members[index],
+          contractMail: next.contractMail,
+          stripe: next.stripe,
+          payLinkAt: next.payLinkAt,
+          checkinCodeMailAt: next.checkinCodeMailAt,
+          updatedAt: next.updatedAt,
+        }
+        saved = db.members[index]
+        return db
+      })
+      next = saved
+    }
+
+    return { member: next, payLinkSent, checkinCodeSent }
+  }
+
   async function run(req, res) {
     if (req.method === 'OPTIONS') {
       res.statusCode = 204
@@ -981,6 +1075,7 @@ export function createAdminHandler({
       const name = rawName.replace(/[^\p{L}\p{N} ._()-]+/gu, '_').slice(0, 120) || `${uploadKind}.${spec.ext}`
       let saved = null
       let previous = null
+      const beforeUpload = current
       await store.update((fresh) => {
         const index = fresh.members.findIndex((row) => row.id === id)
         if (index < 0) return fresh
@@ -1001,7 +1096,20 @@ export function createAdminHandler({
         json(res, 404, { ok: false, error: 'missing' })
         return
       }
-      json(res, 200, { ok: true, member: publicMember(saved, today, true) })
+      let guardianRelease = null
+      if (uploadKind === 'guardian' || uploadKind === 'contract') {
+        const released = await releaseMinorAfterGuardian(beforeUpload, saved, { req, today })
+        saved = released.member
+        guardianRelease = {
+          payLinkSent: released.payLinkSent,
+          checkinCodeSent: released.checkinCodeSent,
+        }
+      }
+      json(res, 200, {
+        ok: true,
+        member: publicMember(saved, today, true),
+        ...(guardianRelease ? { guardianRelease } : {}),
+      })
       return
     }
 
@@ -1699,9 +1807,11 @@ export function createAdminHandler({
       if (action === 'update') {
         const id = String(body.id ?? '')
         let result = null
+        let beforeUpdate = null
         await store.update((db) => {
           const index = db.members.findIndex((row) => row.id === id)
           if (index < 0) return db
+          beforeUpdate = db.members[index]
           const patched = patchMember(db.members[index], body, today)
           if (!patched.ok) {
             result = patched
@@ -1719,7 +1829,20 @@ export function createAdminHandler({
           json(res, 400, { ok: false, error: result.error })
           return
         }
-        json(res, 200, { ok: true, member: publicMember(result.member, today, true) })
+        let guardianRelease = null
+        if (body.guardian !== undefined || body.signatures) {
+          const released = await releaseMinorAfterGuardian(beforeUpdate, result.member, { req, today })
+          result = { ...result, member: released.member }
+          guardianRelease = {
+            payLinkSent: released.payLinkSent,
+            checkinCodeSent: released.checkinCodeSent,
+          }
+        }
+        json(res, 200, {
+          ok: true,
+          member: publicMember(result.member, today, true),
+          ...(guardianRelease ? { guardianRelease } : {}),
+        })
         return
       }
 
