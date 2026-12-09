@@ -56,16 +56,18 @@ assert(earlyFields.fields['metadata[memberId]'] === 'mem_1', 'member metadata')
 assert(earlyFields.fields['payment_method_types[0]'] === 'card', 'card enables apple pay')
 assert(earlyFields.fields['payment_method_types[1]'] === 'sepa_debit', 'sepa debit enabled')
 
-const close = nov1 * 1000 - 47 * 60 * 60 * 1000
+const close = new Date('2026-11-29T12:00:00.000Z').getTime()
 const closePlan = checkoutSchedule(close, { plan: 'flex' })
-assert(closePlan.delay === 'anchor' && closePlan.prorate === false && closePlan.cycleAnchor === nov1, 'inside 48h anchors without proration')
+assert(closePlan.delay === 'prorate' && closePlan.prorate === true && closePlan.chargeNow === true, 'late month still prorates')
+assert(closePlan.cycleAnchor === berlinMidnightUnix('2026-12-01'), 'prorate anchors on the next 1st')
 const closeFields = buildCheckoutFields({
   member: { id: 'mem_2', plan: 'flex', email: 'flex@example.com' },
   origin: 'https://www.mma-in-leipzig.de',
   nowMs: close,
 })
-assert(closeFields.fields['subscription_data[proration_behavior]'] === 'none', 'no charge in the last 48h')
-assert(!closeFields.fields['subscription_data[trial_end]'], 'trial skipped inside 48h')
+assert(closeFields.fields['subscription_data[proration_behavior]'] === 'create_prorations', 'partial month is charged')
+assert(closeFields.fields['subscription_data[billing_cycle_anchor]'] === String(berlinMidnightUnix('2026-12-01')), 'anchor is the next 1st')
+assert(!closeFields.fields['subscription_data[trial_end]'], 'prorate does not use a free trial')
 assert(closeFields.fields['line_items[0][price_data][unit_amount]'] === '10999', 'flex cents')
 const plusFields = buildCheckoutFields({
   member: { id: 'mem_plus', plan: 'plus', planName: 'Plus', email: 'plus@example.com' },
@@ -78,9 +80,9 @@ assert(plusFields.fields.mode === 'subscription', 'plus is a monthly subscriptio
 
 const opened = new Date('2026-11-02T10:00:00.000Z').getTime()
 const openedPlan = checkoutSchedule(opened, { plan: 'standard' })
-assert(openedPlan.delay === 'trial' && openedPlan.chargeNow === false, 'mid-month waits for the next 1st')
+assert(openedPlan.delay === 'prorate' && openedPlan.chargeNow === true, 'mid-month charges the remaining days')
 assert(openedPlan.billingStart === '2026-12-01', 'full months from december')
-assert(openedPlan.trialEnd === berlinMidnightUnix('2026-12-01'), 'trial until december 1')
+assert(openedPlan.cycleAnchor === berlinMidnightUnix('2026-12-01'), 'full charge starts december 1')
 
 const firstOfMonth = new Date('2026-11-01T10:00:00.000Z').getTime()
 const firstPlan = checkoutSchedule(firstOfMonth, { plan: 'standard' })

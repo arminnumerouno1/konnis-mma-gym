@@ -41,7 +41,6 @@ export function checkoutConfirmSecret(env) {
 }
 
 export const BILLING_START = '2026-11-01'
-const TRIAL_LEAD_S = 48 * 60 * 60
 
 export const PLAN_CENTS = {
   slowstart: 7999,
@@ -114,7 +113,8 @@ function nextFirstIso(iso) {
 
 /**
  * Mitgliedsbeitrag immer zum 1. (Europe/Berlin).
- * Vor dem Billing-Start / mitten im Monat: Trial bis zum nächsten 1., keine Sofort-Anteilzahlung.
+ * Vor dem Billing-Start: Trial bis dahin, nichts vorher.
+ * Danach, aber nicht am 1.: anteiliger Restmonat sofort, voller Beitrag am nächsten 1.
  * Am 1.: voller Monat sofort. Day Pass bleibt Einmalzahlung.
  */
 export function checkoutSchedule(nowMs, { plan = 'standard', billingStart = BILLING_START } = {}) {
@@ -136,16 +136,17 @@ export function checkoutSchedule(nowMs, { plan = 'standard', billingStart = BILL
   if (anchor == null) return { skip: 'before_opening', billingStart: due, chargeNow: false }
 
   if (nowS < anchor) {
-    if (anchor - nowS >= TRIAL_LEAD_S) {
+    // Der vertragliche Start liegt noch vor uns: nichts anteilig vorziehen.
+    if (String(billingStart) > today) {
       return { mode: 'subscription', delay: 'trial', trialEnd: anchor, billingStart: due, chargeNow: false }
     }
     return {
       mode: 'subscription',
-      delay: 'anchor',
+      delay: 'prorate',
       cycleAnchor: anchor,
-      prorate: false,
+      prorate: true,
       billingStart: due,
-      chargeNow: false,
+      chargeNow: true,
     }
   }
 
@@ -226,6 +227,7 @@ export function buildCheckoutFields({ member, origin, nowMs = Date.now(), confir
       fields['subscription_data[billing_cycle_anchor]'] = String(schedule.cycleAnchor)
     }
     if (schedule.delay === 'anchor') fields['subscription_data[proration_behavior]'] = 'none'
+    if (schedule.delay === 'prorate') fields['subscription_data[proration_behavior]'] = 'create_prorations'
   }
   const feeCents = Math.round((Number(member.fee) || 0) * 100)
   if (feeCents > 0 && member.plan !== 'daypass') {

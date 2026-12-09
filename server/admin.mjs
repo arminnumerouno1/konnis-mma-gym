@@ -122,28 +122,12 @@ const PLAN_META = {
 }
 const hits = new Map()
 
-/** Nächster 1. ab today (heute, wenn today schon der 1. ist). */
-function firstOfNextMonthIso(today) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(today || ''))
-  if (!match) return ''
-  if (match[3] === '01') return `${match[1]}-${match[2]}-01`
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const nextMonth = month === 12 ? 1 : month + 1
-  const nextYear = month === 12 ? year + 1 : year
-  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`
-}
-
 /**
- * Für Zahlungslinks: wenn kein fester Monatsbeginn in der Zukunft gesetzt ist,
- * Zahlung ab dem nächsten 1. (bis dahin trainieren, keine Sofort-Anteilzahlung).
+ * Zahlungslink behält den Vertragsstart. Liegt der noch auf einem künftigen 1.,
+ * wartet die Abbuchung bis dahin. Sonst bucht der Checkout den laufenden Monat anteilig.
  */
-function memberForPayLinkCheckout(member, today) {
-  const start = String(member?.startDate || '')
-  if (/^\d{4}-\d{2}-01$/.test(start) && start >= today) return member
-  const next = firstOfNextMonthIso(today)
-  if (!next) return member
-  return { ...member, startDate: next }
+function memberForPayLinkCheckout(member) {
+  return member
 }
 
 function adminSecret(env) {

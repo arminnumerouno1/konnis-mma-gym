@@ -279,7 +279,7 @@ function contractParagraphs(record) {
     access,
     record.payMethod === 'transfer'
       ? `Der Mitgliedsbeitrag ist jeweils zum 1. des Monats fällig. Du zahlst per Banküberweisung auf das Konto der ${GYM_BANK.holder}. ${account}. Die erste Überweisung ist am ${when} fällig. Aufnahmegebühr: ${feeEuro}.`
-      : `Der Mitgliedsbeitrag ist jeweils zum 1. des Monats fällig. Du zahlst mit Karte, Apple Pay oder SEPA-Lastschrift über Stripe. Die erste Abbuchung ist am ${when} fällig. Aufnahmegebühr: ${feeEuro}.`,
+      : `Der Mitgliedsbeitrag ist jeweils zum 1. des Monats fällig. Du zahlst mit Karte, Apple Pay oder SEPA-Lastschrift über Stripe. Liegt der Vertragsschluss nach dem 1., wird der laufende Monat anteilig sofort abgebucht, danach immer der volle Beitrag zum 1. Aufnahmegebühr: ${feeEuro}.`,
     record.payMethod === 'transfer'
       ? 'Ein Dauerauftrag auf dasselbe Konto deckt die folgenden Monate. Karte, Apple Pay oder SEPA-Lastschrift über Stripe ist die andere Zahlungsart. Kommt eine Überweisung nicht an, gelten die Regeln zum Zahlungsverzug.'
       : 'Die Zahlung läuft über Stripe (Karte, Apple Pay oder SEPA-Lastschrift). Das SEPA-Lastschriftmandat wird im Stripe-Checkout erteilt. Rücklastschriftkosten, die du zu vertreten hast, können in tatsächlich entstandener Höhe berechnet werden.',
@@ -505,7 +505,9 @@ async function buildPaperContractPdf(record, creditorId, { returnCopy = false } 
       'Du zahlst mit Karte, Apple Pay oder SEPA-Lastschrift über Stripe. Bei SEPA-Lastschrift erteilst du das Mandat im Stripe-Checkout; ein separates Papier-Mandat ist nicht erforderlich.',
     )
     writer.kv('Zahlungsempfänger', 'KONNI MMA GYM GbR, Wittenberger Straße 15, Aufgang B, 04129 Leipzig')
-    writer.para(`Der Mitgliedsbeitrag ist jeweils zum 1. des Monats fällig. Die erste Abbuchung ist am ${chargeLabel(record)} fällig.`)
+    writer.para(
+      'Der Mitgliedsbeitrag ist jeweils zum 1. des Monats fällig. Liegt der Vertragsschluss nach dem 1., wird der laufende Monat anteilig sofort abgebucht, danach immer der volle Beitrag zum 1.',
+    )
     if (bank.iban || bank.mandateSignature) {
       writer.gap(6)
       writer.para(
