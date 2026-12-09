@@ -416,8 +416,8 @@ export function payStatusThisMonth(member, today = isoDate()) {
 /** Offene oder nicht erhaltene Beiträge (Monate, Day Pass, Aufnahmegebühr). */
 export function openPaymentRows(member, today = isoDate()) {
   if (billingHeld(member)) return []
-  // Gekündigt / Widerruf / beendet: keine offenen Beiträge mehr anzeigen.
-  if (isFormerMember(member.status)) return []
+  // Widerruf: kein Beitrag mehr. Gekündigte bleiben sichtbar, wenn eine Stripe-Rechnung noch offen ist.
+  if (member.status === 'withdrawn') return []
   const ready = ensurePayments(member, today)
   return (ready.payments ?? []).filter(
     (row) =>
