@@ -379,6 +379,22 @@ export function Home() {
   return (
     <main className="home">
       <section className="hero-slam" id="top">
+        <video
+          className="hero-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/videos/hero/konni-hero-web-poster.jpg"
+          aria-hidden="true"
+          tabIndex={-1}
+        >
+          <source src="/videos/hero/konni-hero-web-720p.mp4" type="video/mp4" media="(max-width: 767px)" />
+          <source src="/videos/hero/konni-hero-web-1080p.webm" type="video/webm" />
+          <source src="/videos/hero/konni-hero-web-1080p.mp4" type="video/mp4" />
+        </video>
+        <div className="hero-video-shade" aria-hidden="true" />
         <div className="hero-flash" aria-hidden="true" />
         <div className="hero-slash" aria-hidden="true" />
         <div className="hero-poster">
