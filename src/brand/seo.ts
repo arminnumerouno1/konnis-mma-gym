@@ -1,4 +1,5 @@
 import { COPY, FAQ } from './copy.ts'
+import { GOOGLE_REVIEWS } from './reviews.ts'
 import { GYM, GYM_ADDRESS } from './gym.ts'
 import { KONRAD } from './konrad.ts'
 import { KURSPLAN, KURSPLAN_DAYS, KURSPLAN_TIMES, kursLevelLabel } from './kursplan.ts'
@@ -94,7 +95,7 @@ export function buildSeoHead(siteUrl = ''): string {
         ratingValue: '5',
         bestRating: '5',
         worstRating: '1',
-        ratingCount: '250',
+        ratingCount: String(GOOGLE_REVIEWS.count),
       },
       sport: ['Mixed Martial Arts', 'MMA', 'Wrestling', 'Brazilian Jiu-Jitsu', 'Boxing', 'Kickboxing', 'Muay Thai'],
       founder: [

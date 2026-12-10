@@ -392,7 +392,7 @@ export function Home() {
               <span className="hero-stamp-stars" aria-hidden="true">
                 ★★★★★
               </span>
-              <span className="hero-stamp-label">250+ Google Bewertungen</span>
+              <span className="hero-stamp-label">{GOOGLE_REVIEWS.count}+ Google Bewertungen</span>
             </a>
           </p>
           <h1>
