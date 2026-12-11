@@ -23,7 +23,8 @@ const TRIAL_SLOTS = trialSlots()
 import { hasExtrasConsent, onConsentChange } from '../lib/consent'
 import { Link } from '../lib/Link'
 import { href } from '../lib/router'
-import { ageFromIso, wantsSmoothScroll } from '../lib/motion'
+import { ageFromIso } from '../lib/motion'
+import { scrollToHash } from '../lib/scroll'
 import { useSiteMotion } from '../lib/useSiteMotion'
 import { InstagramIcon } from '../components/InstagramIcon'
 
@@ -362,17 +363,17 @@ export function Home() {
   useSiteMotion(true)
 
   useEffect(() => {
-    const scrollToHash = () => {
-      const hash = window.location.hash.slice(1)
-      if (!hash) return
-      const behavior = wantsSmoothScroll() ? 'smooth' : 'auto'
-      document.getElementById(hash)?.scrollIntoView({ behavior, block: 'start' })
+    let timer = 0
+    const go = () => {
+      if (!window.location.hash) return
+      scrollToHash()
     }
-    const timer = window.setTimeout(scrollToHash, 60)
-    window.addEventListener('popstate', scrollToHash)
+    // Wait one frame so Lenis is registered before the first hash scroll.
+    timer = window.setTimeout(go, 50)
+    window.addEventListener('popstate', go)
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener('popstate', scrollToHash)
+      window.removeEventListener('popstate', go)
     }
   }, [])
 

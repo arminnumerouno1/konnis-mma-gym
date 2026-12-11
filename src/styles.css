@@ -1724,7 +1724,7 @@ p,
 .block,
 .page,
 .steps {
-  scroll-margin-top: calc(var(--nav) + 8px);
+  scroll-margin-top: calc(var(--nav) + 12px);
 }
 
 .join-page,

@@ -18,6 +18,7 @@ export function useSiteMotion(enabled: boolean) {
       syncTouch: false,
       allowNestedScroll: true,
     })
+    window.__konniLenis = lenis
 
     const onTicker = (time: number) => {
       lenis.raf(time * 1000)
@@ -90,6 +91,7 @@ export function useSiteMotion(enabled: boolean) {
       ctx.revert()
       gsap.ticker.remove(onTicker)
       gsap.ticker.lagSmoothing(500, 33)
+      if (window.__konniLenis === lenis) delete window.__konniLenis
       lenis.destroy()
       ScrollTrigger.getAll().forEach((t) => t.kill())
     }

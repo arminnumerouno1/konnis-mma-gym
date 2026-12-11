@@ -78,7 +78,7 @@ export function LocalHub({ hub }: Props) {
             <Link className="btn btn-solid" href={href('join')}>
               {COPY.ctaJoinNow}
             </Link>
-            <Link className="btn btn-ghost" href={`${href('home')}#kursplan`}>
+            <Link className="btn btn-ghost" href={`${href('home')}#plan`}>
               {COPY.navPlan}
             </Link>
           </div>
@@ -134,7 +134,7 @@ export function LocalHub({ hub }: Props) {
               <li key={row}>{row}</li>
             ))}
           </ul>
-          <Link href={`${href('home')}#kursplan`}>Zum Kursplan</Link>
+          <Link href={`${href('home')}#plan`}>Zum Kursplan</Link>
         </div>
         <div className="hub-week-aside">
           <p className="hub-stamp">{page.weekAsideStamp}</p>

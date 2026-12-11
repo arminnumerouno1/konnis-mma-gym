@@ -46,7 +46,7 @@ export function Footer() {
               </li>
             ))}
             <li>
-              <Link href={`${href('home')}#kursplan`}>Kursplan</Link>
+              <Link href={`${href('home')}#plan`}>Kursplan</Link>
             </li>
             <li>
               <Link href={href('join')}>{COPY.ctaJoin}</Link>
