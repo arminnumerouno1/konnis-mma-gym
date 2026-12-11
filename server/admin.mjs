@@ -3185,12 +3185,26 @@ export function createAdminHandler({
       const { entries } = await checkins.load()
       let list = checkinsForDay(entries, day)
       if (slotId) list = list.filter((row) => row.slotId === slotId)
+      const memberDb = await store.load()
+      const photoById = new Map(
+        (memberDb.members ?? [])
+          .filter((row) => row?.id && row.photoData)
+          .map((row) => [row.id, row.photoData]),
+      )
+      const enriched = sortCheckins(list).map((row) => {
+        const photoData = row.memberId ? photoById.get(row.memberId) || null : null
+        return {
+          ...row,
+          hasPhoto: Boolean(photoData || row.hasPhoto),
+          photoData: photoData || null,
+        }
+      })
       json(res, 200, {
         ok: true,
         day,
         slot: currentSlot(now),
         todaySlots: todaySlots(now),
-        entries: sortCheckins(list),
+        entries: enriched,
         checkinUrl: `${String(siteOrigin(req, env) || 'https://www.mma-in-leipzig.de').replace(/\/$/, '')}/checkin`,
       })
       return

@@ -1953,7 +1953,24 @@ type CheckinEntry = {
   openDues?: number
   openCount?: number
   hasPhoto?: boolean
+  photoData?: string | null
   source?: string
+}
+
+function CheckinPhotoHint({ hasPhoto, photoData, name }: { hasPhoto?: boolean; photoData?: string | null; name: string }) {
+  if (!hasPhoto && !photoData) return null
+  if (!photoData) return <span className="admin-muted"> · Foto</span>
+  return (
+    <span className="admin-checkin-photo-hint">
+      {' · '}
+      <span className="admin-checkin-photo-label" tabIndex={0}>
+        Foto
+        <span className="admin-checkin-photo-preview" role="img" aria-label={`Portrait ${name}`}>
+          <img src={photoData} alt="" />
+        </span>
+      </span>
+    </span>
+  )
 }
 
 function checkinOpenAmount(row: CheckinEntry) {
@@ -2120,7 +2137,7 @@ function Attendance({
                             ) : (
                               <strong>{row.name}</strong>
                             )}
-                            {row.hasPhoto ? <span className="admin-muted"> · Foto</span> : null}
+                            <CheckinPhotoHint hasPhoto={row.hasPhoto} photoData={row.photoData} name={row.name} />
                             {row.source === 'desk' ? <span className="admin-muted"> · manuell</span> : null}
                           </td>
                           <td>{row.kind === 'trial' ? 'Probetraining' : 'Mitglied'}</td>
@@ -2152,7 +2169,7 @@ function Attendance({
                       <p>
                         {row.kind === 'trial' ? 'Probetraining' : 'Mitglied'}
                         {row.source === 'desk' ? ' · manuell' : ''}
-                        {row.hasPhoto ? ' · Foto' : ''}
+                        <CheckinPhotoHint hasPhoto={row.hasPhoto} photoData={row.photoData} name={row.name} />
                       </p>
                       <p>{row.slotLabel || row.slotId}</p>
                       <p className={open > 0 ? 'is-bad' : 'admin-muted'}>Offen: {open > 0 ? 'ja' : '—'}</p>

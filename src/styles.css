@@ -5435,6 +5435,48 @@ button.admin-chip {
   padding: 10px;
 }
 
+.admin-checkin-photo-hint {
+  position: relative;
+  display: inline;
+}
+
+.admin-checkin-photo-label {
+  position: relative;
+  color: var(--muted);
+  cursor: default;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.admin-checkin-photo-preview {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  display: none;
+  width: 132px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: #111;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.admin-checkin-photo-preview img {
+  display: block;
+  width: 100%;
+  height: 156px;
+  object-fit: cover;
+  object-position: center top;
+  background: #222;
+}
+
+.admin-checkin-photo-label:hover .admin-checkin-photo-preview,
+.admin-checkin-photo-label:focus-visible .admin-checkin-photo-preview {
+  display: block;
+}
+
 .admin-attendance-cards {
   display: none;
   list-style: none;
