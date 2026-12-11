@@ -1,3 +1,5 @@
+import { copyFileSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { buildSeoBody, buildSeoHead, buildSitemap, canonicalOrigin } from './src/brand/seo.ts'
@@ -24,6 +26,11 @@ function seoPlugin(envUrl = ''): Plugin {
         fileName: 'sitemap.xml',
         source: buildSitemap(origin),
       })
+    },
+    closeBundle() {
+      // Vercel serves 404.html with HTTP 404 for unknown paths; same SPA shell as index.
+      const outDir = join(process.cwd(), 'dist')
+      copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html'))
     },
   }
 }

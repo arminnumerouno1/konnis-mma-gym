@@ -13,6 +13,7 @@ import { Cancel } from './pages/Cancel'
 import { Admin } from './pages/Admin'
 import { PortraitUpload } from './pages/PortraitUpload'
 import { Checkin } from './pages/Checkin'
+import { NotFound } from './pages/NotFound'
 import { resetHomeMeta } from './lib/pageMeta'
 
 const LEGAL = new Set([
@@ -96,12 +97,7 @@ export default function App() {
           }
         />
       ) : null}
-      {route.name === 'notfound' ? (
-        <main className="page">
-          <h1>Seite nicht da.</h1>
-          <p>Zurück auf die Startseite und neu zielen.</p>
-        </main>
-      ) : null}
+      {route.name === 'notfound' ? <NotFound /> : null}
       <Footer />
       <CookieBanner />
     </div>

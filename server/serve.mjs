@@ -63,15 +63,36 @@ function safeFile(urlPath) {
   return absolute
 }
 
-async function sendFile(res, file) {
+async function sendFile(res, file, status = 200) {
   const info = await stat(file)
   if (info.isDirectory()) return false
-  res.statusCode = 200
+  res.statusCode = status
   res.setHeader('content-type', MIME[extname(file).toLowerCase()] ?? 'application/octet-stream')
   res.setHeader('content-length', String(info.size))
   createReadStream(file).pipe(res)
   return true
 }
+
+/** Same public SPA paths as vercel.json rewrites — everything else is a real 404. */
+const SPA_PATHS = new Set([
+  '/',
+  '/mitglied',
+  '/mma-leipzig',
+  '/kampfsport-leipzig',
+  '/portrait',
+  '/checkin',
+  '/verwaltung',
+  '/impressum',
+  '/impressum/konrad',
+  '/datenschutz',
+  '/agb',
+  '/widerruf',
+  '/kuendigen',
+  '/hausordnung',
+  '/vertrag/6',
+  '/vertrag/12',
+  '/vertrag/24',
+])
 
 const server = createServer((req, res) => {
   const url = req.url ?? '/'
@@ -125,8 +146,11 @@ const server = createServer((req, res) => {
     try {
       const file = safeFile(url)
       if (file && (await sendFile(res, file))) return
-      const fallback = join(dist, 'index.html')
-      if (await sendFile(res, fallback)) return
+      if (SPA_PATHS.has(path)) {
+        if (await sendFile(res, join(dist, 'index.html'))) return
+      }
+      if (await sendFile(res, join(dist, '404.html'), 404)) return
+      if (await sendFile(res, join(dist, 'index.html'), 404)) return
       res.statusCode = 404
       res.end('Not found')
     } catch {

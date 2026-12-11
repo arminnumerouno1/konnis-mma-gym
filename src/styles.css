@@ -2563,6 +2563,36 @@ p,
   margin: 0 auto;
 }
 
+.notfound-page {
+  min-height: calc(100svh - var(--nav) - 120px);
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.notfound-code {
+  margin: 0;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(72px, 18vw, 160px);
+  line-height: 0.85;
+  letter-spacing: 0.04em;
+  color: var(--red);
+}
+
+.notfound-page .lead {
+  margin: 0 0 8px;
+  max-width: 34ch;
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
 .page h1 {
   font-size: clamp(36px, 7vw, 64px);
   margin-bottom: 18px;

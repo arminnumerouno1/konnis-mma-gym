@@ -4,6 +4,7 @@ type PageMeta = {
   title: string
   description: string
   path: string
+  robots?: string
 }
 
 function metaBy(attr: 'name' | 'property', key: string) {
@@ -25,7 +26,7 @@ function linkByRel(rel: string) {
 }
 
 /** Client-side meta for SPA hub pages. Build-time head stays homepage-default. */
-export function applyPageMeta({ title, description, path }: PageMeta) {
+export function applyPageMeta({ title, description, path, robots }: PageMeta) {
   const origin = canonicalOrigin(import.meta.env.VITE_SITE_URL ?? '')
   const url = `${origin}${path}`
 
@@ -37,6 +38,7 @@ export function applyPageMeta({ title, description, path }: PageMeta) {
   metaBy('name', 'twitter:title').content = title
   metaBy('name', 'twitter:description').content = description
   linkByRel('canonical').href = url
+  metaBy('name', 'robots').content = robots || 'index, follow'
 }
 
 export function resetHomeMeta() {
