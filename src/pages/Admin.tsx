@@ -53,6 +53,7 @@ type MemberList = {
   openCount?: number
   openAmount?: number
   lastReminderAt?: string | null
+  reminderHoldUntil?: string | null
   cancel: CancelInfo
   createdAt: string
   updatedAt: string
@@ -299,6 +300,7 @@ const ERROR_TEXT: Record<string, string> = {
   start: 'Vertragsstart muss der 1. eines späteren Monats sein (z. B. 2026-12-01).',
   no_open: 'Keine offenen Beiträge bei diesem Mitglied.',
   cooldown: 'In den letzten fünf Tagen ging schon eine Mahnung raus. Mit Bestätigung trotzdem senden.',
+  hold: 'Mahnung pausiert (freundschaftliche Rücksicht). Mit Bestätigung trotzdem senden.',
   period: 'Bitte einen Monat wählen (JJJJ-MM).',
   pay: 'Passt nicht zur Zahlungsart dieses Mitglieds.',
   plan: 'Day Pass hat keine Monats-Zahlungsart.',
@@ -3172,11 +3174,15 @@ export function Admin() {
                   row.bankMissing ||
                   row.contractMissing ||
                   row.onlineCancelAt ||
+                  row.reminderHoldUntil ||
                   (!row.hasPhoto && row.plan !== 'daypass') ||
                   (row.openCount ?? 0) > 0 ? (
                     <span className="admin-flags">
                       {row.status === 'withdrawn' ? <span className="admin-flag">Widerrufen</span> : null}
                       {row.status === 'cancelled' ? <span className="admin-flag">Gekündigt</span> : null}
+                      {row.reminderHoldUntil ? (
+                        <span className="admin-flag is-ok">Mahnung pausiert bis {deDate(row.reminderHoldUntil)}</span>
+                      ) : null}
                       {row.payMethod === 'transfer' ? <span className="admin-flag is-ok">Banküberweisung</span> : null}
                       {row.payMethod === 'sepa' ? <span className="admin-flag is-ok">SEPA</span> : null}
                       {row.payMethod === 'card' && !row.bankMissing ? (
@@ -3275,6 +3281,7 @@ function MemberPane({
   onDelete: () => Promise<string | null>
 }) {
   const [notes, setNotes] = useState(member.notes ?? '')
+  const [reminderHoldUntil, setReminderHoldUntil] = useState(member.reminderHoldUntil ?? '')
   const [bank, setBank] = useState<BankForm>(bankForm(member.bank))
   const [guardian, setGuardian] = useState<GuardianForm>(guardianForm(member.guardian))
   const [signatures, setSignatures] = useState<DeskSignatures>({
@@ -3383,6 +3390,16 @@ function MemberPane({
     if (!data.ok) {
       if (data.error === 'cooldown') {
         if (window.confirm('In den letzten fünf Tagen ging schon eine Mahnung raus. Trotzdem noch einmal senden?')) {
+          await sendReminder(true)
+        }
+        return
+      }
+      if (data.error === 'hold') {
+        if (
+          window.confirm(
+            `Mahnung ist bis ${deDate(String(data.reminderHoldUntil || member.reminderHoldUntil || ''))} pausiert. Trotzdem senden?`,
+          )
+        ) {
           await sendReminder(true)
         }
         return
@@ -4356,9 +4373,42 @@ function MemberPane({
         Notizen
         <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={4} />
       </label>
-      <button className="btn btn-solid" type="button" disabled={busy} onClick={() => void save({ notes })}>
-        Notiz speichern
-      </button>
+      <label className="admin-month">
+        <span>Mahnung pausiert bis</span>
+        <input
+          type="date"
+          value={reminderHoldUntil}
+          onChange={(event) => setReminderHoldUntil(event.target.value)}
+        />
+      </label>
+      <div className="admin-actions">
+        <button
+          className="btn btn-solid"
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void save({
+              notes,
+              reminderHoldUntil: reminderHoldUntil || null,
+            })
+          }
+        >
+          Notiz speichern
+        </button>
+        {reminderHoldUntil ? (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setReminderHoldUntil('')
+              void save({ notes, reminderHoldUntil: null })
+            }}
+          >
+            Pause aufheben
+          </button>
+        ) : null}
+      </div>
 
       {member.history?.length ? (
         <section className="admin-block">

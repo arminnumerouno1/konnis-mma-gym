@@ -826,6 +826,11 @@ function patchMemberFields(current, patch, today) {
     }
   }
   if (typeof patch.notes === 'string') next.notes = patch.notes.slice(0, 4000)
+  if (patch.reminderHoldUntil === null || patch.reminderHoldUntil === '') {
+    next.reminderHoldUntil = null
+  } else if (typeof patch.reminderHoldUntil === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(patch.reminderHoldUntil)) {
+    next.reminderHoldUntil = patch.reminderHoldUntil
+  }
   if (patch.reviewed === true && !next.reviewedAt) next.reviewedAt = new Date().toISOString()
   if (patch.profile && typeof patch.profile === 'object') {
     const profile = readProfile(patch.profile)
@@ -2648,6 +2653,11 @@ export function createAdminHandler({
         const current = db.members.find((row) => row.id === id)
         if (!current) {
           json(res, 404, { ok: false, error: 'missing' })
+          return
+        }
+        const holdUntil = String(current.reminderHoldUntil || '').slice(0, 10)
+        if (!force && /^\d{4}-\d{2}-\d{2}$/.test(holdUntil) && holdUntil >= today) {
+          json(res, 409, { ok: false, error: 'hold', reminderHoldUntil: holdUntil })
           return
         }
         const dues = openDuesOf(current, today)

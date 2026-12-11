@@ -477,6 +477,7 @@ export function duesListItem(member, today = isoDate()) {
     lastReminderAt: dues.lastReminderAt,
     reminderCount: dues.reminderCount,
     reminders: (ready.reminders ?? []).slice(-8),
+    reminderHoldUntil: ready.reminderHoldUntil ?? null,
   }
 }
 
@@ -521,6 +522,7 @@ export function listMember(member, today = isoDate()) {
     openCount: dues.openCount,
     openAmount: dues.openAmount,
     lastReminderAt: dues.lastReminderAt,
+    reminderHoldUntil: view.reminderHoldUntil ?? null,
     cancel: view.cancel,
     onlineCancelAt: view.onlineCancelAt || null,
     onlineCancelId: view.onlineCancelId || null,

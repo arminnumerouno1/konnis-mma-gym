@@ -75,6 +75,9 @@ export async function runDueReminders({
     if (member.status === 'paused' || member.status === 'withdrawn' || member.status === 'expired' || member.status === 'cancelled') {
       continue
     }
+    // Freundschaftliche Rücksicht: keine Auto-Mahnung bis zum Hold-Datum.
+    const holdUntil = String(member.reminderHoldUntil || '').slice(0, 10)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(holdUntil) && holdUntil >= today) continue
     const dues = openDuesOf(member, today)
     if (!dues.openCount) continue
     if (dues.lastReminderAt) {
