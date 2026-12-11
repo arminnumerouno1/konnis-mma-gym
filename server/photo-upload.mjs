@@ -93,7 +93,7 @@ export function verifyPhotoToken(secret, token) {
 }
 
 export function photoRequestMailSubject() {
-  return 'Dein Foto fehlt noch – ohne geht’s im Studio nicht weiter'
+  return 'Dein Portraitfoto fehlt noch · KONNI MMA GYM'
 }
 
 export function photoRequestMailHtml({ first = '', url = '' } = {}) {
@@ -103,7 +103,7 @@ export function photoRequestMailHtml({ first = '', url = '' } = {}) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;line-height:1.55;max-width:640px">
 <p>${hi}</p>
 <p>dein Portraitfoto fehlt noch bei uns.</p>
-<p>Ohne klares Foto können wir dich im Studio nicht zuordnen. Das gehört zur Mitgliedschaft und ist für den Trainingsbetrieb nötig — bitte lade es jetzt hoch.</p>
+<p>Wir möchten euch im Studio zuordnen und kennenlernen — und wissen, wer zum Training kommt. Dafür brauchen wir ein klares Portraitfoto von dir. Das gehört zur Mitgliedschaft und zum Trainingsbetrieb.</p>
 <p style="margin:28px 0"><a href="${href}" style="display:inline-block;background:#c4121a;color:#fff;text-decoration:none;padding:12px 18px;font-weight:bold">Portraitfoto hochladen</a></p>
 <p><strong>So soll das Foto aussehen:</strong></p>
 <ul>
