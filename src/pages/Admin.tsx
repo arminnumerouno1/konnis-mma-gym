@@ -1958,17 +1958,56 @@ type CheckinEntry = {
 }
 
 function CheckinPhotoHint({ hasPhoto, photoData, name }: { hasPhoto?: boolean; photoData?: string | null; name: string }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0 })
+  const labelRef = useRef<HTMLSpanElement | null>(null)
+
+  function place() {
+    const el = labelRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const width = 168
+    const height = 210
+    const gap = 10
+    const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12)
+    const below = rect.bottom + gap
+    const top = below + height > window.innerHeight - 12 ? Math.max(12, rect.top - height - gap) : below
+    setPos({ top, left })
+  }
+
   if (!hasPhoto && !photoData) return null
   if (!photoData) return <span className="admin-muted"> · Foto</span>
+
   return (
     <span className="admin-checkin-photo-hint">
       {' · '}
-      <span className="admin-checkin-photo-label" tabIndex={0}>
+      <span
+        ref={labelRef}
+        className="admin-checkin-photo-label"
+        tabIndex={0}
+        onMouseEnter={() => {
+          place()
+          setOpen(true)
+        }}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => {
+          place()
+          setOpen(true)
+        }}
+        onBlur={() => setOpen(false)}
+      >
         Foto
-        <span className="admin-checkin-photo-preview" role="img" aria-label={`Portrait ${name}`}>
+      </span>
+      {open ? (
+        <span
+          className="admin-checkin-photo-preview"
+          role="img"
+          aria-label={`Portrait ${name}`}
+          style={{ top: pos.top, left: pos.left }}
+        >
           <img src={photoData} alt="" />
         </span>
-      </span>
+      ) : null}
     </span>
   )
 }
