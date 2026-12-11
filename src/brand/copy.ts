@@ -363,7 +363,7 @@ export const FAQ = [
   },
   {
     q: 'Gibt es ein Probetraining?',
-    a: 'Ja. Online wählst du einen konkreten Kurs aus dem Kursplan (Tag und Uhrzeit) und trägst dein Geburtsdatum ein. Unter 18 brauchen wir Name, Mail und Telefon von Mutter, Vater oder Vormund; die bekommen ein Einverständnis per Mail und unterschreiben zurück oder vor Ort. Ohne Unterschrift kein Probetraining. Wir melden uns und bestätigen den Termin.',
+    a: 'Ja. Schreib uns oder komm vorbei – wir finden eine passende Einheit für dich. Unter 18 brauchen wir die Zustimmung von Mutter, Vater oder Vormund.',
   },
   {
     q: 'Was bringe ich mit?',

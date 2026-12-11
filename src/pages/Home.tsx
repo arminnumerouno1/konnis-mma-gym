@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { COPY, FAQ } from '../brand/copy'
 import { GYM, GYM_ADDRESS } from '../brand/gym'
 import { KONRAD } from '../brand/konrad'
@@ -11,22 +11,17 @@ import {
   kursLevelLabel,
   kursplanByDay,
   openingHoursFromKursplan,
-  trialSlots,
 } from '../brand/kursplan'
-import { PUBLIC_PLANS, TRIAL_OPEN, termTotalLabel, type Plan } from '../brand/plans'
-import { submitTrial } from '../contact/api'
-import { honeypotInputProps, useFormStarted } from '../lib/formGuard'
-
-const KURSPLAN_BY_DAY = kursplanByDay()
-const OPENING_HOURS = openingHoursFromKursplan()
-const TRIAL_SLOTS = trialSlots()
+import { PUBLIC_PLANS, termTotalLabel, type Plan } from '../brand/plans'
 import { hasExtrasConsent, onConsentChange } from '../lib/consent'
 import { Link } from '../lib/Link'
 import { href } from '../lib/router'
-import { ageFromIso } from '../lib/motion'
 import { scrollToHash } from '../lib/scroll'
 import { useSiteMotion } from '../lib/useSiteMotion'
 import { InstagramIcon } from '../components/InstagramIcon'
+
+const KURSPLAN_BY_DAY = kursplanByDay()
+const OPENING_HOURS = openingHoursFromKursplan()
 
 function PlanCard({ plan }: { plan: Plan }) {
   return (
@@ -61,194 +56,6 @@ function PlanCard({ plan }: { plan: Plan }) {
         {plan.id === 'daypass' ? 'Day Pass' : COPY.ctaJoin}
       </Link>
     </article>
-  )
-}
-
-function TrialForm() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
-  const [birthDate, setBirthDate] = useState('')
-  const [guardianName, setGuardianName] = useState('')
-  const [guardianRelation, setGuardianRelation] = useState('Mutter')
-  const [guardianEmail, setGuardianEmail] = useState('')
-  const [guardianPhone, setGuardianPhone] = useState('')
-  const [guardianConsent, setGuardianConsent] = useState(false)
-  const [slotId, setSlotId] = useState('')
-  const [note, setNote] = useState('')
-  const [pending, setPending] = useState(false)
-  const [done, setDone] = useState<'adult' | 'minor' | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const formStarted = useFormStarted()
-
-  const age = ageFromIso(birthDate)
-  const minor = age != null && age < 18
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-    if (name.trim().length < 2 || !email.includes('@') || phone.trim().length < 6 || !slotId || !birthDate) {
-      setError(COPY.trialNeed)
-      return
-    }
-    if (age == null || age < 6) {
-      setError(COPY.trialBirthInvalid)
-      return
-    }
-    if (
-      minor &&
-      (!guardianName.trim() ||
-        !guardianEmail.includes('@') ||
-        guardianPhone.trim().length < 6 ||
-        !guardianConsent)
-    ) {
-      setError(COPY.trialNeedGuardian)
-      return
-    }
-    setPending(true)
-    const honey = String(new FormData(event.currentTarget).get('company') ?? '')
-    const result = await submitTrial({
-      name,
-      email,
-      phone,
-      birthDate,
-      slotId,
-      note,
-      company: honey,
-      formStarted,
-      ...(minor
-        ? {
-            guardianName,
-            guardianRelation,
-            guardianEmail,
-            guardianPhone,
-            guardianConsent: true,
-          }
-        : {}),
-    })
-    setPending(false)
-    if (!result.ok) {
-      setError(
-        result.error === 'rate'
-          ? COPY.rate
-          : result.error === 'duplicate'
-            ? COPY.trialDuplicate
-            : result.error === 'slot'
-              ? COPY.trialOneSlot
-              : result.error === 'birth'
-                ? COPY.trialBirthInvalid
-                : result.error === 'guardian'
-                  ? COPY.trialNeedGuardian
-                  : COPY.error,
-      )
-      return
-    }
-    setDone(result.minor || minor ? 'minor' : 'adult')
-  }
-
-  if (done) {
-    return (
-      <p className="trial-done" role="status">
-        {done === 'minor' ? COPY.trialDoneMinor : COPY.trialDone}
-      </p>
-    )
-  }
-
-  return (
-    <form className="trial-form" onSubmit={(event) => void onSubmit(event)} noValidate>
-      <label>
-        {COPY.trialName}
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-      </label>
-      <label>
-        {COPY.trialBirth}
-        <input
-          type="date"
-          value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
-          required
-        />
-      </label>
-      <p className="trial-hint wide">{COPY.trialBirthHint}</p>
-      <label>
-        {COPY.trialEmail}
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-      </label>
-      <label>
-        {COPY.trialPhone}
-        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" required />
-      </label>
-      {minor ? (
-        <div className="minor-block wide">
-          <p className="minor-kicker">{COPY.trialGuardianTitle}</p>
-          <p className="minor-lead">{COPY.trialGuardianLead}</p>
-          <div className="form-grid">
-            <label>
-              {COPY.trialGuardianName}
-              <input value={guardianName} onChange={(e) => setGuardianName(e.target.value)} required />
-            </label>
-            <label>
-              {COPY.trialGuardianRelation}
-              <select value={guardianRelation} onChange={(e) => setGuardianRelation(e.target.value)} required>
-                <option value="Mutter">Mutter</option>
-                <option value="Vater">Vater</option>
-                <option value="Beide Eltern">Beide Eltern</option>
-                <option value="Vormund">Vormund</option>
-                <option value="Andere">Andere</option>
-              </select>
-            </label>
-            <label>
-              {COPY.trialGuardianEmail}
-              <input
-                type="email"
-                value={guardianEmail}
-                onChange={(e) => setGuardianEmail(e.target.value)}
-                required
-              />
-            </label>
-            <label>
-              {COPY.trialGuardianPhone}
-              <input type="tel" value={guardianPhone} onChange={(e) => setGuardianPhone(e.target.value)} required />
-            </label>
-            <label className="check wide">
-              <input
-                type="checkbox"
-                checked={guardianConsent}
-                onChange={(e) => setGuardianConsent(e.target.checked)}
-              />
-              <span>{COPY.trialGuardianConsent}</span>
-            </label>
-          </div>
-        </div>
-      ) : null}
-      <label className="wide">
-        {COPY.trialSlot}
-        <select value={slotId} onChange={(e) => setSlotId(e.target.value)} required>
-          <option value="">{COPY.trialSlotPick}</option>
-          {TRIAL_SLOTS.map((slot) => (
-            <option key={slot.id} value={slot.id}>
-              {slot.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="wide">
-        {COPY.trialNote}
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-      </label>
-      <label className="honey" aria-hidden="true">
-        Firma
-        <input {...honeypotInputProps()} />
-      </label>
-      {error ? (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <button className="btn btn-solid" type="submit" disabled={pending}>
-        {pending ? COPY.trialPending : COPY.trialSubmit}
-      </button>
-    </form>
   )
 }
 
@@ -432,11 +239,6 @@ export function Home() {
           <Link className="btn btn-solid btn-xl" href={href('join')}>
             {COPY.ctaJoinNow}
           </Link>
-          {TRIAL_OPEN ? (
-            <Link className="btn btn-ghost btn-xl" href="/#probetraining">
-              {COPY.ctaTrial}
-            </Link>
-          ) : null}
         </div>
       </section>
 
@@ -632,14 +434,6 @@ export function Home() {
           </Link>
         </div>
       </section>
-
-      {TRIAL_OPEN ? (
-        <section className="block trial" id="probetraining" data-reveal>
-          <h2>{COPY.trialTitle}</h2>
-          <p className="lead">{COPY.trialLead}</p>
-          <TrialForm />
-        </section>
-      ) : null}
 
       <section className="duo" id="team">
         <article className="duo-card">

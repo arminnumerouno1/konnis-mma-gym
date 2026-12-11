@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { COPY } from '../brand/copy'
 import { GYM } from '../brand/gym'
-import { TRIAL_OPEN } from '../brand/plans'
 import { Link } from '../lib/Link'
 import { href, type Route } from '../lib/router'
 
@@ -24,7 +23,6 @@ export function Nav({ route }: NavProps) {
     { href: '/#training', label: COPY.navTraining },
     { href: '/#plan', label: COPY.navPlan },
     { href: '/#preise', label: COPY.navPlans },
-    ...(TRIAL_OPEN ? [{ href: '/#probetraining', label: COPY.navTrial }] : []),
     { href: '/#team', label: COPY.navTeam },
     { href: '/#kontakt', label: COPY.navContact },
   ]

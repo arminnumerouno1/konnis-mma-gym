@@ -16,8 +16,8 @@ function assert(cond, message) {
   if (!cond) throw new Error(message)
 }
 
-assert(TRIAL_OPEN === true, 'trial open for launch')
-assert(isTrialOpen({}) === true, 'open default')
+assert(TRIAL_OPEN === false, 'trial closed on public site')
+assert(isTrialOpen({}) === false, 'closed default')
 assert(isTrialOpen({ TRIAL_OPEN: 'true' }) === true, 'env override open')
 assert(isTrialOpen({ TRIAL_OPEN: 'false' }) === false, 'env override closed')
 

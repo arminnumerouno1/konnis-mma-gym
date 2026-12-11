@@ -175,7 +175,7 @@ export const LOCAL_HUBS: Record<LocalHubId, LocalHub> = {
       },
       {
         q: 'Gibt es ein Probetraining?',
-        a: 'Ja. Online wählst du einen Kurs aus dem Kursplan. Unter 18 brauchen wir die Elternvollmacht.',
+        a: 'Ja. Schreib uns oder komm vorbei – wir finden eine passende Einheit. Unter 18 brauchen wir die Elternvollmacht.',
       },
     ],
     closeTitle: 'Mitglied werden',

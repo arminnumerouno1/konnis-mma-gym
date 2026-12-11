@@ -12,7 +12,7 @@ const rateLimitedIp = createKeyedRateLimiter({ windowMs: 10 * 60 * 1000, max: 8 
 const rateLimitedEmail = createKeyedRateLimiter({ windowMs: 60 * 60 * 1000, max: 3 })
 
 /** Muss mit src/brand/plans.ts TRIAL_OPEN zusammenpassen, außer TRIAL_OPEN=true/false in der Umgebung. */
-export const TRIAL_OPEN = true
+export const TRIAL_OPEN = false
 
 export function isTrialOpen(env = {}) {
   const raw = String(env.TRIAL_OPEN ?? '').trim().toLowerCase()
