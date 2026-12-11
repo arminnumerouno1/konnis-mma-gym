@@ -2648,6 +2648,9 @@ export function Admin() {
   const [pay, setPay] = useState('')
   const [payMethod, setPayMethod] = useState('')
   const [photo, setPhoto] = useState('')
+  const [age, setAge] = useState('')
+  const [fresh, setFresh] = useState('')
+  const [sort, setSort] = useState('newest')
   const [stats, setStats] = useState<Stats | null>(null)
   const [members, setMembers] = useState<MemberList[]>([])
   const [openId, setOpenId] = useState<string | null>(null)
@@ -2678,6 +2681,9 @@ export function Admin() {
     if (payMethod) query.set('payMethod', payMethod)
     if (joined) query.set('joined', joined)
     if (photo) query.set('photo', photo)
+    if (age) query.set('age', age)
+    if (fresh) query.set('fresh', fresh)
+    if (sort && sort !== 'newest') query.set('sort', sort)
     const suffix = query.toString() ? `?${query}` : ''
     const { status: code, data } = await api(`/api/admin${suffix}`)
     if (code === 401) {
@@ -2741,7 +2747,7 @@ export function Admin() {
     }, 180)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, plan, status, pay, payMethod, joined, photo, authed, tab])
+  }, [q, plan, status, pay, payMethod, joined, photo, age, fresh, sort, authed, tab])
 
   useEffect(() => {
     if (openId) void refreshDetail(openId)
@@ -2998,7 +3004,17 @@ export function Admin() {
 
       {tab === 'members' && stats ? (
         <section className="admin-stats">
-          <article className={stats.fresh ? 'is-new' : ''}>
+          <article
+            className={stats.fresh || fresh === '1' ? 'is-new' : ''}
+            role="button"
+            tabIndex={0}
+            onClick={() => setFresh((current) => (current === '1' ? '' : '1'))}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                setFresh((current) => (current === '1' ? '' : '1'))
+              }
+            }}
+          >
             <strong>{stats.fresh}</strong>
             <span>Neu online</span>
           </article>
@@ -3101,6 +3117,16 @@ export function Admin() {
           <option value="missing">Portrait fehlt</option>
           <option value="has">Portrait da</option>
         </select>
+        <select value={age} onChange={(event) => setAge(event.target.value)}>
+          <option value="">Alter alle</option>
+          <option value="u18">Nur U18</option>
+          <option value="adult">Nur 18+</option>
+        </select>
+        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="newest">Neueste zuerst</option>
+          <option value="updated">Zuletzt bearbeitet</option>
+          <option value="name">Name A–Z</option>
+        </select>
         <label className="admin-month">
           <span>Angemeldet im</span>
           <input type="month" value={joined} onChange={(event) => setJoined(event.target.value)} />
@@ -3108,6 +3134,11 @@ export function Admin() {
         {joined ? (
           <button className="btn btn-ghost" type="button" onClick={() => setJoined('')}>
             {monthLabel(joined)} ✕
+          </button>
+        ) : null}
+        {fresh === '1' ? (
+          <button className="btn btn-ghost" type="button" onClick={() => setFresh('')}>
+            Neu online ✕
           </button>
         ) : null}
       </section>

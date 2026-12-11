@@ -338,6 +338,37 @@ const kidRow = kidList.data.members.find((row) => row.id === kid.data.member.id)
 assert(kidRow.guardianMissing && kidRow.bankMissing, 'list flags missing guardian and mandate')
 assert(kidList.data.stats.todo >= 1, 'todo stat')
 
+const u18Only = await call({
+  method: 'GET',
+  url: '/api/admin?age=u18',
+  headers: { cookie },
+  socket: { remoteAddress: '10.0.0.3' },
+})
+assert(u18Only.status === 200 && u18Only.data.members.length >= 1, 'u18 filter returns rows')
+assert(u18Only.data.members.every((row) => row.minor), 'u18 filter only minors')
+assert(u18Only.data.members[0].id === kid.data.member.id, 'newest member first by default')
+
+const adultOnly = await call({
+  method: 'GET',
+  url: '/api/admin?age=adult',
+  headers: { cookie },
+  socket: { remoteAddress: '10.0.0.3' },
+})
+assert(adultOnly.status === 200 && adultOnly.data.members.every((row) => !row.minor), 'adult filter excludes minors')
+
+const byName = await call({
+  method: 'GET',
+  url: '/api/admin?sort=name',
+  headers: { cookie },
+  socket: { remoteAddress: '10.0.0.3' },
+})
+assert(byName.status === 200 && byName.data.members.length >= 2, 'name sort has rows')
+const nameOrder = byName.data.members.map((row) => row.lastName)
+assert(
+  nameOrder.slice().sort((a, b) => a.localeCompare(b, 'de')).join('|') === nameOrder.join('|'),
+  'name sort is A-Z by last name',
+)
+
 const signed = await post({
   action: 'update',
   id: kid.data.member.id,

@@ -329,7 +329,7 @@ function statsOf(members, today) {
   }
 }
 
-function matches(member, { q, plan, status, pay, payMethod, joined, photo }, today) {
+function matches(member, { q, plan, status, pay, payMethod, joined, photo, age, fresh }, today) {
   const view = listMember(member, today)
   if (joined) {
     const month = member.plan === 'daypass' ? String(member.visitDay ?? '').slice(0, 7) : berlinYm(member.createdAt)
@@ -337,6 +337,9 @@ function matches(member, { q, plan, status, pay, payMethod, joined, photo }, tod
   }
   if (photo === 'missing' && !needsPortrait(member)) return false
   if (photo === 'has' && !member.photoData) return false
+  if (age === 'u18' && !view.minor) return false
+  if (age === 'adult' && view.minor) return false
+  if (fresh === '1' && !view.isNew) return false
   if (plan && member.plan !== plan) return false
   if (status && member.status !== status) return false
   if (pay && view.payThisMonth !== pay) return false
@@ -346,6 +349,25 @@ function matches(member, { q, plan, status, pay, payMethod, joined, photo }, tod
   if (!q) return true
   const hay = `${member.firstName} ${member.lastName} ${member.email} ${member.phone} ${member.planName}`.toLowerCase()
   return hay.includes(q)
+}
+
+function sortMembers(rows, sort) {
+  if (sort === 'name') {
+    return rows.slice().sort((a, b) => {
+      const byLast = String(a.lastName || '').localeCompare(String(b.lastName || ''), 'de')
+      if (byLast) return byLast
+      return String(a.firstName || '').localeCompare(String(b.firstName || ''), 'de')
+    })
+  }
+  if (sort === 'updated') {
+    return rows
+      .slice()
+      .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
+  }
+  // newest signup first
+  return rows
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
 }
 
 const REMINDER_STAGES = ['reminder', 'mahnung1', 'mahnung2']
@@ -3282,12 +3304,19 @@ export function createAdminHandler({
     const joined = /^\d{4}-\d{2}$/.test(joinedParam) ? joinedParam : ''
     const photoRaw = String(url.searchParams.get('photo') ?? '')
     const photo = photoRaw === 'missing' || photoRaw === 'has' ? photoRaw : ''
+    const ageRaw = String(url.searchParams.get('age') ?? '')
+    const age = ageRaw === 'u18' || ageRaw === 'adult' ? ageRaw : ''
+    const fresh = String(url.searchParams.get('fresh') ?? '') === '1' ? '1' : ''
+    const sortRaw = String(url.searchParams.get('sort') ?? '')
+    const sort = sortRaw === 'updated' || sortRaw === 'name' ? sortRaw : 'newest'
     const { entries: checkinEntries } = await checkins.load()
     const visitStats = checkinStatsByMember(checkinEntries)
-    const members = db.members
-      .filter((row) => matches(row, { q, plan, status, pay, payMethod, joined, photo }, today))
-      .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)))
-      .map((row) => {
+    const members = sortMembers(
+      db.members.filter((row) =>
+        matches(row, { q, plan, status, pay, payMethod, joined, photo, age, fresh }, today),
+      ),
+      sort,
+    ).map((row) => {
         const base = listMember(row, today)
         const visits = visitStats.get(row.id) || { total: 0, thisWeek: 0, lastAt: null, lastDay: null }
         return {
