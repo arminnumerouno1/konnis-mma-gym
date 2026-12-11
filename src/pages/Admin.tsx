@@ -4304,18 +4304,35 @@ function MemberPane({
                 disabled={busy || sending}
                 onClick={() => {
                   void (async () => {
+                    setSending(true)
+                    setPaneError(null)
+                    setReminderNote(null)
                     const result = await onStripeLink()
+                    setSending(false)
                     if (result.error) {
                       setPaneError(errorText(result.error))
+                      setPayLink('')
+                      setReminderNote(null)
+                      return
+                    }
+                    if (!result.url) {
+                      setPaneError(errorText('stripe_fail'))
                       setPayLink('')
                       return
                     }
                     setPaneError(null)
-                    setPayLink(result.url || '')
+                    setPayLink(result.url)
+                    setReminderNote('Zahlungslink ist fertig – unten kopieren oder per Mail senden.')
+                    try {
+                      await navigator.clipboard.writeText(result.url)
+                      setReminderNote('Zahlungslink erzeugt und in die Zwischenablage kopiert.')
+                    } catch {
+                      // Clipboard may be blocked; URL field below is enough.
+                    }
                   })()
                 }}
               >
-                Zahlungslink erzeugen
+                {sending ? 'Link wird erzeugt…' : 'Zahlungslink erzeugen'}
               </button>
               <button
                 className="btn btn-ghost"
@@ -4327,6 +4344,8 @@ function MemberPane({
               </button>
             </div>
           )}
+          {paneError ? <p className="admin-error">{paneError}</p> : null}
+          {reminderNote ? <p className="admin-ok">{reminderNote}</p> : null}
           {member.payLinkAt ? (
             <p className="admin-muted">
               Zuletzt Zahlungslink-Mail am{' '}
@@ -4343,6 +4362,9 @@ function MemberPane({
               >
                 Kopieren
               </button>
+              <a className="btn btn-ghost" href={payLink} target="_blank" rel="noreferrer">
+                Öffnen
+              </a>
             </div>
           ) : null}
           <div className="admin-inline">
