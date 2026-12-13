@@ -297,19 +297,21 @@ export function deskInviteHtml({
   const validity = openUntilSignup
     ? 'Über den Link schließt du den Vertrag online ab. Name und E-Mail sind fest. <strong>Der Link bleibt gültig, bis du dich angemeldet hast</strong>.'
     : 'Über den Link schließt du den Vertrag online ab. Name und E-Mail sind fest. Der Link gilt <strong>48 Stunden</strong> und nur für dich.'
-  const startBlock = deferred
-    ? `<p>Dein Vertrag beginnt am <strong>${escapeMail(when)}</strong>. Die erste Zahlung ist an dem Tag. Bis dahin trainierst du kostenlos mit.</p>`
-    : '<p>Das Studio ist offen. Über den Link schließt du ab und kannst direkt mittrainieren.</p>'
   const extra =
     plan === SLOWSTART_ID ? ' 2 Kurse / Einheiten pro Woche.' : plan === FIRST50_ID ? ' 89,99€ statt 99,99€.' : ''
+  const payment = deferred
+    ? `Erste Zahlung: <strong>${escapeMail(when)}</strong>. Bis dahin trainierst du kostenlos mit.`
+    : 'Erste Zahlung: beim Abschluss. Liegt der Abschluss nach dem 1., wird der Rest dieses Monats anteilig sofort berechnet. Danach immer der volle Beitrag zum 1.'
   return `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;line-height:1.5;max-width:640px">
 <p>Hi ${who},</p>
-<p>hier ist dein persönlicher Link für den Tarif <strong>${escapeMail(meta.name)}</strong>: <strong>${escapeMail(price)}</strong> im Monat, <strong>${meta.months} Monate</strong>.${extra}</p>
-${startBlock}
+<p>hier ist dein persönlicher Link.</p>
+<p>Tarif: <strong>${escapeMail(meta.name)}</strong>, <strong>${escapeMail(price)}</strong> im Monat, <strong>${meta.months} Monate</strong>.${extra}</p>
+<p>${payment}</p>
+<p>${feeMailLine(feeWaived)}</p>
 <p>${validity}</p>
 <p>${full} · ${mail}</p>
 <p style="margin:28px 0"><a href="${href}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 18px;font-weight:bold">Jetzt Vertrag abschließen</a></p>
-<p>Du zahlst mit Karte, Apple Pay oder SEPA-Lastschrift über Stripe. ${feeMailLine(feeWaived)}</p>
+<p>Du zahlst mit Karte, Apple Pay oder SEPA-Lastschrift über Stripe.</p>
 <p>Bis bald auf der Matte.<br>Konrad und Mehmet<br>KONNI MMA GYM · Wittenberger Straße 15, Aufgang B · Leipzig</p>
 </div>`
 }
@@ -334,12 +336,7 @@ export async function deliverFirst50Invite({
   const site = String(env.VITE_SITE_URL?.trim() || 'https://www.mma-in-leipzig.de').replace(/\/+$/, '')
   const origin = site.includes('mma-in-leipzig.de') ? 'https://www.mma-in-leipzig.de' : site
   const planId = INVITE_PLAN_META[plan] ? plan : FIRST50_ID
-  const keepOpen =
-    (planId === PLUS_ID ||
-      planId === SLOWSTART_ID ||
-      planId === STANDARD_ID ||
-      planId === FLEX_ID) &&
-    openUntilSignup === true
+  const keepOpen = openUntilSignup === true && Boolean(INVITE_PLAN_META[planId])
   const waived =
     feeWaived === true || feeWaived === false
       ? feeWaived

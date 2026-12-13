@@ -1521,11 +1521,7 @@ export function createAdminHandler({
           return
         }
         const now = new Date().toISOString()
-        const openUntilSignup =
-          action === 'sendInvite'
-            ? body.openUntilSignup !== false && invitePlanNeedsStart
-            : (plan === PLUS_ID || plan === SLOWSTART_ID || plan === STANDARD_ID || plan === FLEX_ID) &&
-              body.openUntilSignup === true
+        const openUntilSignup = body.openUntilSignup === true
         const feeWaived =
           body.waiveFee === true || body.waiveFee === false
             ? body.waiveFee === true

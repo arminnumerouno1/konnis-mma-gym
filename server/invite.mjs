@@ -192,9 +192,7 @@ export function makeInvitePayload({
   nowMs = Date.now(),
 }) {
   const planId = INVITE_PLAN_IDS.includes(plan) ? plan : FIRST50_ID
-  const keepOpen =
-    openUntilSignup === true &&
-    (planId === PLUS_ID || planId === SLOWSTART_ID || planId === STANDARD_ID || planId === FLEX_ID)
+  const keepOpen = openUntilSignup === true && INVITE_PLAN_IDS.includes(planId)
   const hours = keepOpen
     ? INVITE_OPEN_UNTIL_SIGNUP_HOURS
     : Number.isFinite(Number(ttlHours)) && Number(ttlHours) > 0

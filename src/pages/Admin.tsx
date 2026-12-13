@@ -4879,12 +4879,25 @@ function startFromFreeTrain(mode: FreeTrainMode) {
   return ''
 }
 
-function freeTrainHint(mode: FreeTrainMode, start: string) {
-  if (mode === 'none') return 'Kein kostenloses Training. Zahlung startet mit dem Abschluss (ggf. anteilig).'
-  if (mode === 'until_month_end') {
-    return `Kostenlos bis Monatsende. Erste Zahlung am ${deDate(start)}.`
-  }
-  return `Kostenlos den Rest dieses Monats und den ganzen Folgemonat. Erste Zahlung am ${deDate(start)}.`
+function inviteMailPreview(
+  plan: Exclude<PlanId, 'daypass'>,
+  mode: FreeTrainMode,
+  start: string,
+  waiveFee: boolean,
+) {
+  const tariff = {
+    slowstart: 'Slow Start, 79,99€ im Monat, 12 Monate',
+    standard: 'Standard, 99,99€ im Monat, 24 Monate',
+    flex: 'Flex, 109,99€ im Monat, 12 Monate',
+    plus: 'Plus, 119€ im Monat, 6 Monate',
+    first50: 'Family & Friends, 89,99€ im Monat, 24 Monate',
+  }[plan]
+  const payment =
+    mode === 'none'
+      ? 'Erste Zahlung beim Abschluss. Liegt der Abschluss nach dem 1., wird der Rest dieses Monats anteilig sofort berechnet.'
+      : `Erste Zahlung am ${deDate(start)}. Bis dahin kostenlos.`
+  const fee = waiveFee ? 'Aufnahmegebühr 0 €.' : 'Aufnahmegebühr 19,99 €.'
+  return `${tariff}. ${payment} ${fee}`
 }
 
 function InviteSender() {
@@ -4898,7 +4911,8 @@ function InviteSender() {
   const [busy, setBusy] = useState(false)
 
   const start = startFromFreeTrain(freeTrain)
-  const openUntilSignup = plan !== 'first50'
+  const openUntilSignup = freeTrain !== 'none'
+  const mailPreview = inviteMailPreview(plan, freeTrain, start, waiveFee)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -4981,7 +4995,7 @@ function InviteSender() {
             </select>
           </label>
         </div>
-        <p className="admin-invite-hint">{freeTrainHint(freeTrain, start || firstOfMonthAhead(0))}</p>
+        <p className="admin-invite-hint">So steht es in der Mail: {mailPreview}</p>
       </div>
 
       <div className="admin-invite-block">

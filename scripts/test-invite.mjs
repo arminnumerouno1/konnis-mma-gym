@@ -1,4 +1,5 @@
 import {
+  FIRST50_ID,
   FIRST50_SLOT_MAX,
   INVITE_TTL_HOURS,
   PLUS_ID,
@@ -18,6 +19,7 @@ import {
 } from '../server/invite.mjs'
 import {
   createInviteMailHandler,
+  deskInviteHtml,
   first50InviteHtml,
   first50InviteSubject,
   plusInviteHtml,
@@ -492,6 +494,32 @@ assert(
     }).includes('79,99'),
   'slowstart mail explains december start',
 )
+const friendsPayload = makeInvitePayload({
+  email: 'khalifahamza497@gmail.com',
+  name: 'Hamza Khalifa',
+  slot: 199,
+  plan: FIRST50_ID,
+  start: '2027-01-01',
+  openUntilSignup: true,
+  feeWaived: true,
+})
+assert(
+  friendsPayload.p === FIRST50_ID && friendsPayload.d === '2027-01-01' && friendsPayload.o === 1 && friendsPayload.f === 1,
+  'first50 deferred invite keeps start, open link and waived fee',
+)
+const friendsHtml = deskInviteHtml({
+  first: 'Hamza',
+  name: 'Hamza Khalifa',
+  email: 'khalifahamza497@gmail.com',
+  url: 'https://www.mma-in-leipzig.de/mitglied?invite=abc',
+  plan: FIRST50_ID,
+  start: '2027-01-01',
+  openUntilSignup: true,
+  feeWaived: true,
+})
+assert(friendsHtml.includes('89,99€') && friendsHtml.includes('1. Januar 2027'), 'first50 mail uses the selected january start')
+assert(friendsHtml.includes('Aufnahmegebühr beträgt 0 €') && friendsHtml.includes('Bis dahin trainierst du kostenlos mit'), 'first50 mail states free training and no fee')
+assert(!friendsHtml.includes('1. Dezember'), 'first50 january mail does not mention december')
 assert(PLUS_ID === 'plus', 'plus id stays available')
 
 console.log('invite tests ok')
