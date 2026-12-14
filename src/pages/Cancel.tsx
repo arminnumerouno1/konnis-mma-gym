@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { COPY } from '../brand/copy'
 import { GYM } from '../brand/gym'
 import { honeypotInputProps, useFormStarted } from '../lib/formGuard'
 import { Link } from '../lib/Link'
+import { applyRouteMeta } from '../lib/pageMeta'
 import { href } from '../lib/router'
 import { submitCancellation, type CancelKind, type CancelOk } from '../membership/cancel-api'
 
@@ -54,6 +55,10 @@ export function Cancel() {
   const [error, setError] = useState('')
   const [result, setResult] = useState<CancelOk | null>(null)
   const formStarted = useFormStarted()
+
+  useEffect(() => {
+    applyRouteMeta('/kuendigen')
+  }, [])
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()

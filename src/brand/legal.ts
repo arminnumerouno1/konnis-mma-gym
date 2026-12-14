@@ -1,4 +1,4 @@
-import { GYM, GYM_ADDRESS } from './gym'
+import { GYM, GYM_ADDRESS } from './gym.ts'
 
 export type LegalBlock = {
   title: string

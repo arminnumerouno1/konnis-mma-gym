@@ -1,8 +1,15 @@
-import { copyFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
-import { buildSeoBody, buildSeoHead, buildSitemap, canonicalOrigin } from './src/brand/seo.ts'
+import {
+  PRERENDER_PATHS,
+  buildSeoBody,
+  buildSeoHead,
+  buildSitemap,
+  canonicalOrigin,
+  rewriteHtmlForPath,
+} from './src/brand/seo.ts'
 import { contactPlugin } from './server/contact-plugin.ts'
 import { cancelPlugin } from './server/cancel-plugin.ts'
 import { inviteMailPlugin } from './server/invite-mail-plugin.ts'
@@ -18,7 +25,7 @@ function seoPlugin(envUrl = ''): Plugin {
   return {
     name: 'konnis-seo',
     transformIndexHtml(html) {
-      return html.replace('<!--seo-head-->', buildSeoHead(origin)).replace('<!--seo-body-->', buildSeoBody())
+      return html.replace('<!--seo-head-->', buildSeoHead(origin, '/')).replace('<!--seo-body-->', buildSeoBody('/'))
     },
     generateBundle() {
       this.emitFile({
@@ -28,8 +35,18 @@ function seoPlugin(envUrl = ''): Plugin {
       })
     },
     closeBundle() {
-      // Vercel serves 404.html with HTTP 404 for unknown paths; same SPA shell as index.
       const outDir = join(process.cwd(), 'dist')
+      const homeHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
+
+      for (const path of PRERENDER_PATHS) {
+        if (path === '/') continue
+        const html = rewriteHtmlForPath(homeHtml, path, origin)
+        const file = join(outDir, path.slice(1), 'index.html')
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, html)
+      }
+
+      // Vercel serves 404.html with HTTP 404 for unknown paths; same SPA shell as index.
       copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html'))
     },
   }

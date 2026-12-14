@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { COPY } from '../brand/copy'
 import { GYM } from '../brand/gym'
 import {
@@ -13,7 +14,8 @@ import {
 } from '../brand/legal'
 import { CookieStatus } from '../components/CookieBanner'
 import { Link } from '../lib/Link'
-import { href, type RouteName } from '../lib/router'
+import { applyPageMeta, applyRouteMeta } from '../lib/pageMeta'
+import { PATHS, href, type RouteName } from '../lib/router'
 
 type LegalProps = {
   name: Extract<
@@ -76,6 +78,30 @@ function CookieTable() {
 }
 
 export function Legal({ name }: LegalProps) {
+  useEffect(() => {
+    const path = PATHS[name]
+    if (path === '/impressum' || path === '/datenschutz' || path === '/agb' || path === '/widerruf' || path === '/hausordnung') {
+      applyRouteMeta(path)
+      return
+    }
+    if (name === 'impressumKonrad') {
+      applyPageMeta({
+        title: `Impressum Konrad Dyrschka | ${COPY.gymName}`,
+        description: `Impressum von Konrad Dyrschka für persönliche Social-Media-Kanäle. ${GYM.street}, ${GYM.zip} ${GYM.city}.`,
+        path: PATHS.impressumKonrad,
+      })
+      return
+    }
+    if (name === 'vertrag6' || name === 'vertrag12' || name === 'vertrag24') {
+      const months = name === 'vertrag6' ? 6 : name === 'vertrag12' ? 12 : 24
+      applyPageMeta({
+        title: `Mitgliedsvertrag ${months} Monate | ${COPY.gymName}`,
+        description: `Mitgliedsvertrag über ${months} Monate bei der ${GYM.legalName}. ${GYM.street}, ${GYM.zip} ${GYM.city}.`,
+        path,
+      })
+    }
+  }, [name])
+
   return (
     <main className="page legal-page">
       <p className="kicker">KONNI MMA GYM · Leipzig</p>

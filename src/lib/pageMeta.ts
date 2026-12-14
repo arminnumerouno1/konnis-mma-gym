@@ -1,4 +1,4 @@
-import { SEO, canonicalOrigin } from '../brand/seo'
+import { SEO, canonicalOrigin, getPageSeo } from '../brand/seo'
 
 type PageMeta = {
   title: string
@@ -25,10 +25,10 @@ function linkByRel(rel: string) {
   return el
 }
 
-/** Client-side meta for SPA hub pages. Build-time head stays homepage-default. */
+/** Client-side meta for SPA routes. Prerendered HTML already carries the same values. */
 export function applyPageMeta({ title, description, path, robots }: PageMeta) {
   const origin = canonicalOrigin(import.meta.env.VITE_SITE_URL ?? '')
-  const url = `${origin}${path}`
+  const url = `${origin}${path === '/' ? '/' : path}`
 
   document.title = title
   metaBy('name', 'description').content = description
@@ -39,6 +39,15 @@ export function applyPageMeta({ title, description, path, robots }: PageMeta) {
   metaBy('name', 'twitter:description').content = description
   linkByRel('canonical').href = url
   metaBy('name', 'robots').content = robots || 'index, follow'
+}
+
+export function applyRouteMeta(path: string) {
+  const page = getPageSeo(path)
+  applyPageMeta({
+    title: page.title,
+    description: page.description,
+    path: page.path,
+  })
 }
 
 export function resetHomeMeta() {

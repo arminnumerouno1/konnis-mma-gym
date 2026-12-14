@@ -4,6 +4,17 @@ import { GYM, GYM_ADDRESS } from './gym.ts'
 import { KONRAD } from './konrad.ts'
 import { KURSPLAN, KURSPLAN_DAYS, KURSPLAN_TIMES, kursLevelLabel } from './kursplan.ts'
 import { PUBLIC_PLANS } from './plans.ts'
+import {
+  PRERENDER_PATHS,
+  buildPageCrawlBody,
+  escapeSeoHtml,
+  getPageSeo,
+  isPrerenderPath,
+  type PrerenderPath,
+} from './pageSeo.ts'
+
+export { PRERENDER_PATHS, getPageSeo, isPrerenderPath }
+export type { PrerenderPath }
 
 export const CANONICAL_ORIGIN = 'https://www.mma-in-leipzig.de'
 
@@ -35,31 +46,21 @@ export function canonicalOrigin(envUrl = ''): string {
   }
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
+const escapeHtml = escapeSeoHtml
+
+const PAGE_PATHS = [...PRERENDER_PATHS]
+
+export function pageUrlFor(origin: string, path: string): string {
+  return path === '/' ? `${origin}/` : `${origin}${path}`
 }
 
-const PAGE_PATHS = [
-  '/',
-  '/mitglied',
-  '/mma-leipzig',
-  '/kampfsport-leipzig',
-  '/impressum',
-  '/datenschutz',
-  '/agb',
-  '/widerruf',
-  '/kuendigen',
-  '/hausordnung',
-]
-
-export function buildSeoHead(siteUrl = ''): string {
+export function buildSeoHead(siteUrl = '', path: string = '/'): string {
   const origin = canonicalOrigin(siteUrl)
   const image = `${origin}${SEO.ogImagePath}`
-  const pageUrl = `${origin}/`
+  const page = getPageSeo(path)
+  const pageUrl = pageUrlFor(origin, page.path)
+  const title = page.title
+  const description = page.description
 
   const graph = [
     {
@@ -152,8 +153,8 @@ export function buildSeoHead(siteUrl = ''): string {
   const jsonLd = { '@context': 'https://schema.org', '@graph': graph }
 
   const lines = [
-    `<title>${escapeHtml(SEO.title)}</title>`,
-    `<meta name="description" content="${escapeHtml(SEO.description)}" />`,
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
     `<meta name="keywords" content="${escapeHtml(SEO.keywords)}" />`,
     `<meta name="author" content="${escapeHtml(GYM.legalName)}" />`,
     `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
@@ -166,8 +167,8 @@ export function buildSeoHead(siteUrl = ''): string {
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escapeHtml(SEO.siteName)}" />`,
     `<meta property="og:locale" content="${SEO.locale}" />`,
-    `<meta property="og:title" content="${escapeHtml(SEO.title)}" />`,
-    `<meta property="og:description" content="${escapeHtml(SEO.description)}" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
     `<meta property="og:image" content="${escapeHtml(image)}" />`,
     `<meta property="og:image:secure_url" content="${escapeHtml(image)}" />`,
     `<meta property="og:image:type" content="image/jpeg" />`,
@@ -176,8 +177,8 @@ export function buildSeoHead(siteUrl = ''): string {
     `<meta property="og:image:alt" content="${escapeHtml(SEO.ogImageAlt)}" />`,
     `<meta property="og:url" content="${escapeHtml(pageUrl)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${escapeHtml(SEO.title)}" />`,
-    `<meta name="twitter:description" content="${escapeHtml(SEO.description)}" />`,
+    `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
     `<meta name="twitter:image" content="${escapeHtml(image)}" />`,
     `<meta name="twitter:image:alt" content="${escapeHtml(SEO.ogImageAlt)}" />`,
     `<meta name="apple-mobile-web-app-title" content="${escapeHtml(SEO.shortTitle)}" />`,
@@ -185,13 +186,20 @@ export function buildSeoHead(siteUrl = ''): string {
     `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />`,
     `<link rel="image_src" href="${escapeHtml(image)}" />`,
     `<link rel="manifest" href="/site.webmanifest" />`,
-    `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`,
   ]
+
+  if (page.path === '/') {
+    lines.push(`<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`)
+  }
 
   return lines.join('\n    ')
 }
 
-export function buildSeoBody(): string {
+export function buildSeoBody(path: string = '/'): string {
+  if (path !== '/' && isPrerenderPath(path)) {
+    return buildPageCrawlBody(path)
+  }
+
   const disciplines = COPY.disciplines
     .map(
       (item) => `      <h3>${escapeHtml(item.name)} ${escapeHtml(COPY.disciplinePlace)}</h3>
@@ -302,4 +310,48 @@ ${urls.join('\n')}
 
 export function seoAddressLine() {
   return `${GYM.legalName}, ${GYM_ADDRESS}`
+}
+
+/** Rewrite a built homepage HTML shell for another prerender path. */
+export function rewriteHtmlForPath(html: string, path: string, siteUrl = ''): string {
+  const origin = canonicalOrigin(siteUrl)
+  const page = getPageSeo(path)
+  const pageUrl = pageUrlFor(origin, page.path)
+  const body = buildSeoBody(page.path)
+
+  let next = html
+  next = next.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
+  next = next.replace(
+    /<meta name="description" content="[^"]*"\s*\/?>/,
+    `<meta name="description" content="${escapeHtml(page.description)}" />`,
+  )
+  next = next.replace(
+    /<link rel="canonical" href="[^"]*"\s*\/?>/,
+    `<link rel="canonical" href="${escapeHtml(pageUrl)}" />`,
+  )
+  next = next.replace(
+    /<meta property="og:title" content="[^"]*"\s*\/?>/,
+    `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
+  )
+  next = next.replace(
+    /<meta property="og:description" content="[^"]*"\s*\/?>/,
+    `<meta property="og:description" content="${escapeHtml(page.description)}" />`,
+  )
+  next = next.replace(
+    /<meta property="og:url" content="[^"]*"\s*\/?>/,
+    `<meta property="og:url" content="${escapeHtml(pageUrl)}" />`,
+  )
+  next = next.replace(
+    /<meta name="twitter:title" content="[^"]*"\s*\/?>/,
+    `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`,
+  )
+  next = next.replace(
+    /<meta name="twitter:description" content="[^"]*"\s*\/?>/,
+    `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`,
+  )
+  next = next.replace(/<article id="seo-crawl">[\s\S]*?<\/article>/, body)
+  if (page.path !== '/') {
+    next = next.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/g, '')
+  }
+  return next
 }

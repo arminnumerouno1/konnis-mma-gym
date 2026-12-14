@@ -1,7 +1,7 @@
-import { COPY } from './copy'
-import { GYM } from './gym'
-import { KONRAD } from './konrad'
-import { GOOGLE_REVIEWS } from './reviews'
+import { COPY } from './copy.ts'
+import { GYM } from './gym.ts'
+import { KONRAD } from './konrad.ts'
+import { GOOGLE_REVIEWS } from './reviews.ts'
 
 const GYM_ADDRESS_LINE = `${GYM.street}, ${GYM.zip} ${GYM.city}`
 
@@ -141,7 +141,7 @@ export const LOCAL_HUBS: Record<LocalHubId, LocalHub> = {
       'Du kannst mit einer Disziplin starten und später eine zweite dazunehmen. Bei Standard, Flex und Plus sind alle Kurse dabei. Slow Start hält dich bei zwei Einheiten pro Woche.',
       'Unter 18 geht nur mit Elternvollmacht. Vorerfahrung brauchst du nicht.',
     ],
-    beats: COPY.disciplines.map((d) => ({
+    beats: COPY.disciplines.map((d: { name: string; tagline: string; text: string }) => ({
       title: `${d.name} in Leipzig`,
       text: `${d.tagline} ${d.text}`,
     })),

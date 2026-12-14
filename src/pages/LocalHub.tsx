@@ -6,7 +6,7 @@ import { LOCAL_HUBS, type LocalHubId } from '../brand/localSeo'
 import { GOOGLE_REVIEWS } from '../brand/reviews'
 import { CANONICAL_ORIGIN } from '../brand/seo'
 import { Link } from '../lib/Link'
-import { applyPageMeta } from '../lib/pageMeta'
+import { applyRouteMeta } from '../lib/pageMeta'
 import { href } from '../lib/router'
 
 type Props = { hub: LocalHubId }
@@ -15,11 +15,7 @@ export function LocalHub({ hub }: Props) {
   const page = LOCAL_HUBS[hub]
 
   useEffect(() => {
-    applyPageMeta({
-      title: page.title,
-      description: page.description,
-      path: page.path,
-    })
+    applyRouteMeta(page.path)
 
     const faqLd = {
       '@context': 'https://schema.org',

@@ -16,6 +16,7 @@ import {
 import { honeypotInputProps, useFormStarted } from '../lib/formGuard'
 import { Link } from '../lib/Link'
 import { ageFromIso } from '../lib/motion'
+import { applyRouteMeta } from '../lib/pageMeta'
 import { href } from '../lib/router'
 import { compressPhoto } from '../lib/photo'
 import {
@@ -161,6 +162,9 @@ function JoinPayResult({ status }: { status: 'ok' | 'abgebrochen' }) {
 }
 
 export function Join({ plan, invite }: JoinProps) {
+  useEffect(() => {
+    applyRouteMeta('/mitglied')
+  }, [])
   const returned = paymentReturn()
   if (returned) return <JoinPayResult status={returned} />
   if (!SIGNUP_OPEN) return <JoinClosed invite={invite} />

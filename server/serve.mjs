@@ -64,8 +64,16 @@ function safeFile(urlPath) {
 }
 
 async function sendFile(res, file, status = 200) {
-  const info = await stat(file)
-  if (info.isDirectory()) return false
+  let info
+  try {
+    info = await stat(file)
+  } catch {
+    return false
+  }
+  if (info.isDirectory()) {
+    const index = join(file, 'index.html')
+    return sendFile(res, index, status)
+  }
   res.statusCode = status
   res.setHeader('content-type', MIME[extname(file).toLowerCase()] ?? 'application/octet-stream')
   res.setHeader('content-length', String(info.size))
@@ -144,9 +152,19 @@ const server = createServer((req, res) => {
 
   void (async () => {
     try {
+      const query = url.includes('?') ? url.slice(url.indexOf('?')) : ''
+      if (path.length > 1 && path.endsWith('/')) {
+        res.statusCode = 301
+        res.setHeader('location', `${path.replace(/\/+$/, '')}${query}`)
+        res.end()
+        return
+      }
       const file = safeFile(url)
       if (file && (await sendFile(res, file))) return
       if (SPA_PATHS.has(path)) {
+        const prerendered =
+          path === '/' ? join(dist, 'index.html') : join(dist, path.slice(1), 'index.html')
+        if (await sendFile(res, prerendered)) return
         if (await sendFile(res, join(dist, 'index.html'))) return
       }
       if (await sendFile(res, join(dist, '404.html'), 404)) return

@@ -2,6 +2,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -55,23 +56,22 @@
     { "source": "/legal/mitgliedsvertrag-6-monate.pdf", "destination": "/vertrag/6", "permanent": true },
     { "source": "/legal/mitgliedsvertrag-12-monate.pdf", "destination": "/vertrag/12", "permanent": true },
     { "source": "/legal/mitgliedsvertrag-24-monate.pdf", "destination": "/vertrag/24", "permanent": true },
-    { "source": "/voranmeldung", "destination": "/mitglied", "permanent": true }
+    { "source": "/voranmeldung", "destination": "/mitglied", "permanent": true },
+    { "source": "/mitglied/", "destination": "/mitglied", "permanent": true },
+    { "source": "/mma-leipzig/", "destination": "/mma-leipzig", "permanent": true },
+    { "source": "/kampfsport-leipzig/", "destination": "/kampfsport-leipzig", "permanent": true },
+    { "source": "/impressum/", "destination": "/impressum", "permanent": true },
+    { "source": "/datenschutz/", "destination": "/datenschutz", "permanent": true },
+    { "source": "/agb/", "destination": "/agb", "permanent": true },
+    { "source": "/widerruf/", "destination": "/widerruf", "permanent": true },
+    { "source": "/kuendigen/", "destination": "/kuendigen", "permanent": true },
+    { "source": "/hausordnung/", "destination": "/hausordnung", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/mitglied", "destination": "/index.html" },
-    { "source": "/mma-leipzig", "destination": "/index.html" },
-    { "source": "/kampfsport-leipzig", "destination": "/index.html" },
-
     { "source": "/portrait", "destination": "/index.html" },
     { "source": "/checkin", "destination": "/index.html" },
     { "source": "/verwaltung", "destination": "/index.html" },
-    { "source": "/impressum", "destination": "/index.html" },
     { "source": "/impressum/konrad", "destination": "/index.html" },
-    { "source": "/datenschutz", "destination": "/index.html" },
-    { "source": "/agb", "destination": "/index.html" },
-    { "source": "/widerruf", "destination": "/index.html" },
-    { "source": "/kuendigen", "destination": "/index.html" },
-    { "source": "/hausordnung", "destination": "/index.html" },
     { "source": "/vertrag/6", "destination": "/index.html" },
     { "source": "/vertrag/12", "destination": "/index.html" },
     { "source": "/vertrag/24", "destination": "/index.html" }
