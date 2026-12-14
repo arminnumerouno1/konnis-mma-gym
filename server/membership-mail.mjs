@@ -6,7 +6,7 @@ import {
   membershipPdfAttachments,
 } from './membership-pdf.mjs'
 import { germanDate, memberBillingStart } from './member-model.mjs'
-import { trainingHasStarted } from './opening.mjs'
+import { berlinIsoDate, trainingHasStarted } from './opening.mjs'
 import { formatTransferEuro, transferDueLabel, transferNextLabel } from './transfer-due.mjs'
 
 function escapeMail(value) {
@@ -124,12 +124,35 @@ Der Mitgliedsbeitrag ist jeweils zum 1. des Monats fällig. Die erste Abbuchung 
 Die Zahlung läuft über Stripe. Bei SEPA-Lastschrift erteilst du das Mandat im Checkout.</p>`
 }
 
+function signedDayOf(record) {
+  return berlinIsoDate(record.createdAt ? new Date(record.createdAt) : new Date())
+}
+
+/** Vertragsstart liegt noch nach dem Abschlusstag (z. B. Anmeldung im Dezember, Start 1. Januar). */
+function deferredFutureStart(record) {
+  const start = String(record.startDate || '')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return false
+  return start > signedDayOf(record)
+}
+
+function withdrawalTrainingLead(record) {
+  if (record.plan === 'daypass') return ''
+  if (deferredFutureStart(record)) return ''
+  const beforeOpening = !trainingHasStarted(record.createdAt ? new Date(record.createdAt) : new Date())
+  if (beforeOpening) return ''
+  if (record.consents?.earlyStart) {
+    return `<p><strong>Training in der Widerrufsfrist:</strong> Du hast den vorzeitigen Start ausdrücklich verlangt. Widerrufen kannst du trotzdem. Für schon genutzte Tage kann ein angemessener Anteil berechnet werden.</p>`
+  }
+  return `<p><strong>Wichtig zum Training:</strong> Du hast keinen vorzeitigen Leistungsbeginn verlangt. In den ersten <strong>14 Tagen</strong> ab Vertragsschluss ist deshalb <strong>kein Training</strong> möglich. Der Check-in bleibt in dieser Zeit gesperrt. Ab Tag 15 kannst du normal trainieren.</p>`
+}
+
 function memberLead(record, { attached = false } = {}) {
   const first = escapeMail(record.firstName || whoOf(record))
   const files = attached
     ? 'Dein Vertrag und die Widerrufsbelehrung liegen als PDF bei.'
     : 'Unten steht die Kopie deines Vertrags.'
   const due = dueSentence(record)
+  const trainingNote = withdrawalTrainingLead(record)
 
   if (isFirst50(record)) {
     const later = memberBillingStart(record) > '2026-11-01'
@@ -139,6 +162,7 @@ function memberLead(record, { attached = false } = {}) {
     return `<p>Hi ${first},</p>
 <p><strong>Schön, dass du dabei bist.</strong> Mit deinem Sonderpreis zahlst du 89,99€ statt 99,99€, ${record.termMonths || 24} Monate.</p>
 <p>${welcome}</p>
+${trainingNote}
 <p>${files} Unten die Kurzfassung. Widerruf: 14 Tage. ${due}</p>`
   }
 
@@ -150,6 +174,7 @@ function memberLead(record, { attached = false } = {}) {
 
   return `<p>Hi ${first},</p>
 <p>dein Vertrag ist da. Willkommen im KONNI MMA GYM. Wir freuen uns, dass du dabei bist.</p>
+${trainingNote}
 <p>${files} Unten die Kurzfassung. Widerruf: 14 Tage. ${due}</p>`
 }
 
@@ -195,15 +220,15 @@ export function membershipCopyHtml(record, { forGym = false, attached = false, s
   const { formatted, unit, term } = money(record)
   const when = record.createdAt ? new Date(record.createdAt).toLocaleString('de-DE') : ''
   const beforeOpening = !trainingHasStarted(record.createdAt ? new Date(record.createdAt) : new Date())
-  const laterStart = memberBillingStart(record) > '2026-11-01'
+  const laterStart = deferredFutureStart(record)
   const early = laterStart
     ? `Der Vertrag beginnt am ${dueOn(record)}. Vorher fällt kein Mitgliedsbeitrag an.`
     : beforeOpening
     ? 'Training beginnt mit dem vertraglichen Start. Vorher gibt es kein Training.'
     : record.consents?.earlyStart
-      ? 'Vorzeitiger Leistungsbeginn ausdrücklich verlangt. Widerruf bleibt. Schon genutzte Tage können berechnet werden.'
-      : 'Kein vorzeitiger Leistungsbeginn. 14 Tage Widerruf.'
-  const earlyLabel = beforeOpening ? 'Training' : 'Leistungsbeginn in der Widerrufsfrist'
+      ? 'Vorzeitiger Leistungsbeginn ausdrücklich verlangt. Widerruf bleibt. Schon genutzte Tage können berechnet werden. Check-in ist freigeschaltet.'
+      : 'Kein vorzeitiger Leistungsbeginn. In den ersten 14 Tagen ab Vertragsschluss ist kein Training möglich. Der Check-in bleibt in dieser Zeit gesperrt. Danach kannst du normal trainieren. Widerruf: 14 Tage.'
+  const earlyLabel = beforeOpening || laterStart ? 'Training' : 'Leistungsbeginn in der Widerrufsfrist'
   const guardian = record.guardian
     ? `<p><strong>Gesetzliche Vertretung</strong><br>${escapeMail(record.guardian.name)} · ${escapeMail(record.guardian.email)} · ${escapeMail(record.guardian.phone)}</p>`
     : ''

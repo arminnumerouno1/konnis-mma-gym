@@ -224,7 +224,12 @@ const mailRecord = {
   consents: { earlyStart: true },
 }
 const mail = membershipCopyHtml(mailRecord)
-assert(mail.includes('Family & Friends Tarif') && mail.includes('89,99') && mail.includes('Anna Müller'), 'mail copy')
+assert(
+  (mail.includes('Family & Friends Tarif') || mail.includes('Family &amp; Friends Tarif')) &&
+    mail.includes('89,99') &&
+    mail.includes('Anna Müller'),
+  'mail copy',
+)
 assert(
   mail.includes('Schön, dass du dabei bist') &&
     mail.includes('Sonderpreis') &&
@@ -244,6 +249,30 @@ assert(!januaryMail.includes('1. November 2026'), 'january contract mail has no 
 assert(mail.includes('jeweils zum 1. des Monats fällig'), 'fee due on the first')
 assert(mail.includes('Vorher gibt es kein Training'), 'mail says training starts at opening')
 assert(!mail.includes('Vorzeitiger Leistungsbeginn ausdrücklich verlangt'), 'pre-opening mail drops the early-start demand')
+const openNoEarly = membershipCopyHtml({
+  ...mailRecord,
+  createdAt: '2026-12-01T12:00:00.000Z',
+  startDate: '2026-12-01',
+  consents: { earlyStart: false },
+})
+assert(
+  openNoEarly.includes('kein Training') &&
+    openNoEarly.includes('Check-in bleibt in dieser Zeit gesperrt') &&
+    openNoEarly.includes('Wichtig zum Training'),
+  'signup mail blocks training without earlyStart during withdrawal',
+)
+const openWithEarly = membershipCopyHtml({
+  ...mailRecord,
+  createdAt: '2026-12-01T12:00:00.000Z',
+  startDate: '2026-12-01',
+  consents: { earlyStart: true },
+})
+assert(
+  openWithEarly.includes('vorzeitigen Start ausdrücklich verlangt') &&
+    openWithEarly.includes('Schon genutzte Tage') &&
+    !openWithEarly.includes('Check-in bleibt in dieser Zeit gesperrt'),
+  'signup mail explains earlyStart training and Wertersatz',
+)
 const transferMail = membershipCopyHtml({ ...mailRecord, plan: 'standard', planName: 'Standard', payMethod: 'transfer' })
 assert(transferMail.includes('DE77 8605 5592 1090 4292 70'), 'transfer mail has the gym iban')
 assert(transferMail.includes('WELADE8LXXX') && transferMail.includes('Stadt- und Kreissparkasse Leipzig'), 'transfer mail names the bank')
