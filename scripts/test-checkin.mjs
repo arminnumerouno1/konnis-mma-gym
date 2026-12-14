@@ -15,7 +15,9 @@ import {
   isValidCheckinCode,
   normalizeCheckinCode,
   performCheckin,
+  trainingBlockedByWithdrawal,
   weeklyVisitLimitForPlan,
+  withdrawalLastDay,
 } from '../server/checkin.mjs'
 import { currentSlot, findTrialSlot } from '../server/kursplan.mjs'
 import { createMemberStore } from '../server/member-store.mjs'
@@ -70,7 +72,8 @@ const member = ensureCheckinCode(
     startDate: '2026-11-01',
     payMethod: 'transfer',
     payments: [{ kind: 'month', period: '2026-11', amount: 99.99, status: 'open' }],
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-10-01T10:00:00.000Z',
+    consents: { earlyStart: true },
     source: 'admin',
   },
   new Set(),
@@ -223,7 +226,8 @@ const slow = ensureCheckinCode(
     startDate: '2026-11-01',
     payMethod: 'transfer',
     payments: [],
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-10-01T10:00:00.000Z',
+    consents: { earlyStart: true },
     source: 'admin',
   },
   new Set([member.checkinCode]),
@@ -289,6 +293,47 @@ assert(unlimited.ok && !unlimited.already, 'standard unlimited across week')
   assert(mine && mine.total === 2 && mine.thisWeek === 2 && mine.lastDay === '2026-11-03', 'member visit counter')
   const alone = checkinStatsForMember([], member.id)
   assert(alone.total === 0 && alone.thisWeek === 0, 'empty visit counter')
+}
+
+{
+  const fresh = ensureCheckinCode(
+    {
+      id: 'm-withdraw-1',
+      firstName: 'Enrico',
+      lastName: 'Test',
+      email: 'enrico.test@example.com',
+      status: 'active',
+      plan: 'first50',
+      startDate: '2026-12-01',
+      createdAt: '2026-12-01T12:24:18.391Z',
+      consents: { earlyStart: false },
+      source: 'online',
+    },
+    new Set(),
+  )
+  assert(withdrawalLastDay(fresh) === '2026-12-15', 'withdrawal ends 14 calendar days after signup')
+  assert(trainingBlockedByWithdrawal(fresh, new Date('2026-12-10T12:00:00.000Z')), 'blocked without earlyStart in period')
+  assert(!trainingBlockedByWithdrawal(fresh, new Date('2026-12-16T12:00:00.000Z')), 'allowed after period')
+  const allowed = { ...fresh, consents: { earlyStart: true } }
+  assert(!trainingBlockedByWithdrawal(allowed, new Date('2026-12-10T12:00:00.000Z')), 'earlyStart allows training in period')
+
+  const blockedDoor = await performCheckin(
+    { members: [fresh], trials: [], checkins: [] },
+    { code: fresh.checkinCode, slotId: moSlot.id, now: new Date('2026-12-02T17:10:00.000Z') },
+  )
+  assert(!blockedDoor.ok && blockedDoor.error === 'withdrawal' && blockedDoor.until === '2026-12-15', 'door blocks without earlyStart')
+
+  const blockedDesk = await performCheckin(
+    { members: [fresh], trials: [], checkins: [] },
+    { manual: true, memberId: fresh.id, slotId: moSlot.id, now: new Date('2026-12-02T17:10:00.000Z') },
+  )
+  assert(!blockedDesk.ok && blockedDesk.error === 'withdrawal', 'desk also blocks without earlyStart')
+
+  const withConsent = await performCheckin(
+    { members: [allowed], trials: [], checkins: [] },
+    { code: allowed.checkinCode, slotId: moSlot.id, now: new Date('2026-12-02T17:10:00.000Z') },
+  )
+  assert(withConsent.ok && !withConsent.already, 'earlyStart checkin ok')
 }
 
 console.log('test-checkin: ok')

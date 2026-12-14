@@ -278,6 +278,8 @@ const ERROR_TEXT: Record<string, string> = {
   bic: 'BIC stimmt nicht. Bei deutscher IBAN einfach leer lassen.',
   holder: 'Kontoinhaber fehlt.',
   guardian: 'Unter 18: Eltern-Einverständnis fehlt oder ist unvollständig.',
+  withdrawal:
+    'Widerrufsfrist läuft noch und vorzeitiger Trainingsstart wurde nicht bestätigt. In den ersten 14 Tagen kein Training — oder in der Akte den vorzeitigen Start setzen.',
   photo: 'Portraitfoto fehlt oder ist ungültig. Gesicht muss klar zu erkennen sein.',
   birth: 'Geburtstag prüfen.',
   name: 'Vor- und Nachname prüfen.',

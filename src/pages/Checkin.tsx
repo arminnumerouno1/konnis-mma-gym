@@ -18,6 +18,8 @@ const ERRORS: Record<string, string> = {
   slot: 'Gerade kein Kurs im Zeitfenster. Bitte den richtigen Slot wählen.',
   limit: 'Dein Slow Start Tarif erlaubt 2 Trainingstage pro Woche. Die sind diese Woche schon voll.',
   guardian: 'Eltern-Einverständnis fehlt. Unter 18 erst nach Unterschrift der Eltern.',
+  withdrawal:
+    'Widerrufsfrist läuft noch und vorzeitiger Trainingsstart wurde nicht bestätigt. In den ersten 14 Tagen kein Training.',
   rate: 'Zu viele Versuche. Kurz warten und noch einmal.',
   network: 'Netzwerkfehler. Bitte noch einmal versuchen.',
   upstream: 'Check-in hat nicht geklappt. Bitte gleich noch einmal.',

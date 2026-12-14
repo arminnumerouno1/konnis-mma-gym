@@ -137,6 +137,25 @@ function activeMember(row) {
   return row && row.status !== 'cancelled' && row.status !== 'withdrawn' && row.status !== 'expired'
 }
 
+/**
+ * Online-Widerrufsfrist: 14 Kalendertage ab Vertragsschluss (Europe/Berlin).
+ * Ohne ausdrücklichen vorzeitigen Leistungsbeginn (earlyStart) darf in der Frist
+ * nicht trainiert werden — sonst lässt sich bei Widerruf der volle Beitrag zurückfordern.
+ */
+export function withdrawalLastDay(member) {
+  const created = Date.parse(member?.createdAt || '')
+  if (!Number.isFinite(created)) return null
+  const createdDay = berlinIsoDate(new Date(created))
+  return addCalendarDays(createdDay, 14)
+}
+
+export function trainingBlockedByWithdrawal(member, now = new Date()) {
+  if (!member || member.consents?.earlyStart === true) return false
+  const last = withdrawalLastDay(member)
+  if (!last) return false
+  return berlinIsoDate(now) <= last
+}
+
 export function sortCheckins(entries) {
   return [...entries].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
 }
@@ -241,9 +260,11 @@ export async function performCheckin(
   if (!slot) return { ok: false, error: 'slot' }
 
   let person = null
+  let matchedMember = null
   if (manual && memberId) {
     const member = (members || []).find((row) => row.id === memberId)
     if (!member || !activeMember(member)) return { ok: false, error: 'missing' }
+    matchedMember = member
     person = memberPerson(member, isoDate(now))
   } else if (manual && trialId) {
     const trial = (trials || []).find((row) => row.id === trialId)
@@ -269,6 +290,7 @@ export async function performCheckin(
       (row) => activeMember(row) && normalizeCheckinCode(row.checkinCode) === normalized,
     )
     if (member) {
+      matchedMember = member
       person = memberPerson(member, isoDate(now))
     } else {
       const trial = (trials || []).find(
@@ -300,6 +322,14 @@ export async function performCheckin(
   )
   if (existing) {
     return { ok: true, already: true, entry: existing, slot }
+  }
+
+  if (matchedMember && trainingBlockedByWithdrawal(matchedMember, now)) {
+    return {
+      ok: false,
+      error: 'withdrawal',
+      until: withdrawalLastDay(matchedMember),
+    }
   }
 
   if (!manual && person.kind === 'member' && person.memberId) {
