@@ -294,9 +294,16 @@ ${faq}
 
 export function buildSitemap(siteUrl: string): string {
   const origin = canonicalOrigin(siteUrl)
+  const lastmod = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
   const urls = PAGE_PATHS.map(
     (path, index) => `  <url>
     <loc>${origin}${path === '/' ? '/' : path}</loc>
+    <lastmod>${lastmod}</lastmod>
     <changefreq>${index === 0 ? 'weekly' : 'monthly'}</changefreq>
     <priority>${index === 0 ? '1.0' : index <= 2 ? '0.8' : '0.3'}</priority>
   </url>`,
