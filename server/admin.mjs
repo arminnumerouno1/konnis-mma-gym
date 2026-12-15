@@ -2182,11 +2182,13 @@ export function createAdminHandler({
           return db
         })
         if (proofOnly) {
-          json(res, 200, { ok: true })
+          json(res, 200, { ok: true, email: current.guardian.email, sentAt: at })
           return
         }
         json(res, 200, {
           ok: true,
+          email: current.guardian.email,
+          sentAt: at,
           member: saved ? publicMember(saved, today, true) : undefined,
         })
         return

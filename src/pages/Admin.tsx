@@ -123,6 +123,7 @@ type MemberDetail = MemberList & {
   payLinkAt?: string | null
   checkinCode?: string | null
   checkinLastAt?: string | null
+  guardianMandateMailAt?: string | null
   onlineCancelAt?: string | null
   onlineCancelId?: string | null
   onlineCancelKind?: string | null
@@ -3358,6 +3359,7 @@ function MemberPane({
   const [reminderStage, setReminderStage] = useState('reminder')
   const [reminderNote, setReminderNote] = useState<string | null>(null)
   const [mandateNote, setMandateNote] = useState<string | null>(null)
+  const [mandateError, setMandateError] = useState<string | null>(null)
   const [mandateSending, setMandateSending] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
   const photoInputRef = useRef<HTMLInputElement | null>(null)
@@ -3421,19 +3423,33 @@ function MemberPane({
     setSending(true)
     setMandateSending(true)
     setPaneError(null)
+    setMandateError(null)
     setMandateNote(null)
-    const { data } = await api('/api/admin', {
+    const { status, data } = await api('/api/admin', {
       method: 'POST',
       body: JSON.stringify({ action: 'sendGuardianMandate', id: member.id }),
     })
     setSending(false)
     setMandateSending(false)
     if (!data.ok) {
-      setPaneError(errorText(data.error))
+      const message = errorText(data.error)
+      setMandateError(message)
+      setPaneError(message)
       return
     }
     if (data.member) onReplace(data.member)
-    setMandateNote(`Elternvollmacht erneut gesendet an ${guardian.email}.`)
+    const to = String(data.email || guardian.email || member.guardian?.email || 'Eltern-Mail')
+    const when = String(data.sentAt || data.member?.guardianMandateMailAt || '')
+    setMandateNote(
+      when
+        ? `Elternvollmacht gesendet an ${to} · ${new Date(when).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}.`
+        : `Elternvollmacht gesendet an ${to}.`,
+    )
+    if (status >= 200 && status < 300) {
+      window.setTimeout(() => {
+        document.getElementById('admin-guardian-mail-status')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      }, 50)
+    }
   }
 
   async function sendReminder(force = false) {
@@ -4107,6 +4123,11 @@ function MemberPane({
               ? `Vollmacht liegt vor (${member.guardian.signedVia === 'paper' ? 'Papier/Scan' : member.guardian.signedVia || 'erfasst'}, ${deDate(member.guardian.signedAt)}). Zahlung und Training sind freigegeben.`
               : 'Ohne unterschriebene Elternvollmacht kein Training und keine Abbuchung. Status bleibt „Angemeldet“. Vollmacht-PDF geht an die Eltern-Mail. Scan hier hochladen oder Häkchen setzen — dann gehen Zahlungslink und Check-in-Code automatisch raus.'}
           </p>
+          <p className="admin-muted" id="admin-guardian-mail-status">
+            {member.guardianMandateMailAt
+              ? `Vollmacht-Mail zuletzt: ${deDateTime(member.guardianMandateMailAt)} an ${member.guardian?.email || '—'}.`
+              : 'Noch keine Vollmacht-Mail aus der Verwaltung erfasst.'}
+          </p>
           <GuardianFields value={guardian} onChange={setGuardian} />
           <div className="admin-inline">
             <button className="btn btn-solid" type="button" disabled={busy} onClick={() => void save({ guardian })}>
@@ -4121,7 +4142,16 @@ function MemberPane({
               {mandateSending ? 'Wird gesendet…' : 'Vollmacht erneut senden'}
             </button>
           </div>
-          {mandateNote ? <p className="admin-ok">{mandateNote}</p> : null}
+          {mandateError ? (
+            <p className="admin-error" role="alert">
+              {mandateError}
+            </p>
+          ) : null}
+          {mandateNote ? (
+            <p className="admin-ok" role="status">
+              {mandateNote}
+            </p>
+          ) : null}
           <div className="admin-docs" style={{ marginTop: '1rem' }}>
             <DocSlot
               memberId={member.id}
