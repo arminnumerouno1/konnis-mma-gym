@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COPY, FAQ } from '../brand/copy'
 import { GYM, GYM_ADDRESS } from '../brand/gym'
 import { KONRAD } from '../brand/konrad'
@@ -208,22 +208,70 @@ function FaqList() {
 }
 
 function HeroVideo() {
+  const ref = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const mobile = window.matchMedia('(max-width: 767px)').matches
+    const src = mobile
+      ? '/videos/hero/konni-hero-web-720p.mp4?v=7'
+      : '/videos/hero/konni-hero-web-1080p.mp4?v=7'
+
+    video.muted = true
+    video.defaultMuted = true
+    video.playsInline = true
+    video.loop = true
+    video.setAttribute('muted', '')
+    video.setAttribute('playsinline', '')
+    video.setAttribute('webkit-playsinline', '')
+    if (video.getAttribute('src') !== src) {
+      video.src = src
+      video.load()
+    }
+
+    const tryPlay = () => {
+      void video.play().catch(() => {
+        window.setTimeout(() => void video.play().catch(() => {}), 500)
+      })
+    }
+
+    const onEnded = () => {
+      video.currentTime = 0
+      tryPlay()
+    }
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && video.paused) tryPlay()
+    }
+
+    video.addEventListener('ended', onEnded)
+    video.addEventListener('canplay', tryPlay)
+    document.addEventListener('visibilitychange', onVis)
+    tryPlay()
+
+    return () => {
+      video.removeEventListener('ended', onEnded)
+      video.removeEventListener('canplay', tryPlay)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [])
+
   return (
     <video
+      ref={ref}
       className="hero-video"
       autoPlay
       muted
       loop
       playsInline
-      preload="metadata"
-      poster="/videos/hero/konni-hero-web-poster.jpg?v=6"
+      preload="auto"
+      poster="/videos/hero/konni-hero-web-poster.jpg?v=7"
       aria-hidden="true"
       tabIndex={-1}
-    >
-      <source src="/videos/hero/konni-hero-web-720p.mp4?v=6" type="video/mp4" media="(max-width: 767px)" />
-      <source src="/videos/hero/konni-hero-web-1080p.webm?v=6" type="video/webm" />
-      <source src="/videos/hero/konni-hero-web-1080p.mp4?v=6" type="video/mp4" />
-    </video>
+    />
   )
 }
 
@@ -309,7 +357,11 @@ export function Home() {
             <span className="hero-city">{COPY.heroCity}</span>
           </h1>
         </div>
-        <p className="hero-hit">{COPY.heroHit}</p>
+        <p className="hero-hit">
+          {COPY.heroHitLines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </p>
         <TodayChip />
         <div className="hero-actions">
           <Link className="btn btn-solid btn-xl" href={href('join')}>

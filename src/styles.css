@@ -317,8 +317,8 @@ p,
   background:
     radial-gradient(ellipse at 50% 42%, rgba(196, 18, 26, 0.22), transparent 42%),
     image-set(
-      url('/videos/hero/konni-hero-web-poster.webp?v=6') type('image/webp'),
-      url('/videos/hero/konni-hero-web-poster.jpg?v=6') type('image/jpeg')
+      url('/videos/hero/konni-hero-web-poster.webp?v=7') type('image/webp'),
+      url('/videos/hero/konni-hero-web-poster.jpg?v=7') type('image/jpeg')
     )
     center / cover no-repeat,
     #070707;
@@ -339,7 +339,7 @@ p,
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35));
+  background: linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.42));
 }
 
 .hero-flash {
@@ -477,11 +477,20 @@ p,
 .hero-hit {
   position: relative;
   z-index: 1;
+  display: grid;
+  gap: 0.28em;
+  justify-items: center;
   margin: 6px 0 16px;
-  font-size: clamp(16px, 2vw, 22px);
+  max-width: min(34rem, 92vw);
+  font-size: clamp(15px, 1.9vw, 20px);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  line-height: 1.25;
   animation: fadeUp 0.5s ease 1.32s forwards;
+}
+
+.hero-hit span {
+  display: block;
 }
 
 .hero-actions {

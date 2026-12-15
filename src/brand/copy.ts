@@ -6,6 +6,12 @@ export const COPY = {
   heroMma: 'MMA · BJJ · Boxen',
   heroCity: 'in Leipzig',
   heroHit: 'Vom Käfig auf die Matte. Für Anfänger und Profis · Head Coach Konrad Dyrschka · Wittenberger Straße 15, Aufgang B.',
+  heroHitLines: [
+    'Vom Käfig auf die Matte.',
+    'Für Anfänger und Profis',
+    'Head Coach Konrad Dyrschka',
+    'Wittenberger Straße 15, Aufgang B',
+  ] as const,
   heroTodayLabel: 'Als Nächstes',
   ctaVisit: 'Erst mal reinschauen',
   ctaWhatsApp: 'WhatsApp',
