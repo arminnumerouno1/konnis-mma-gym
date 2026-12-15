@@ -8,8 +8,10 @@ import {
   KURSPLAN,
   KURSPLAN_DAYS,
   KURSPLAN_TIMES,
+  isBeginnerFriendlyTitle,
   kursLevelLabel,
   kursplanByDay,
+  nextClassToday,
   openingHoursFromKursplan,
 } from '../brand/kursplan'
 import { PUBLIC_PLANS, termTotalLabel, type Plan } from '../brand/plans'
@@ -23,13 +25,36 @@ import { InstagramIcon } from '../components/InstagramIcon'
 const KURSPLAN_BY_DAY = kursplanByDay()
 const OPENING_HOURS = openingHoursFromKursplan()
 
+const KONRAD_FACTS: Array<[string, string]> = [
+  [KONRAD.record, 'Pro-Rekord'],
+  [`${KONRAD.koTkoWins} KOs`, 'KO / TKO'],
+  [String(KONRAD.currentStreak), 'Siege in Folge'],
+  [`${(KONRAD.heightCm / 100).toFixed(2).replace('.', ',')} m`, 'Größe'],
+  [KONRAD.oktagonRecord, 'OKTAGON'],
+  ['Bundesliga', 'Ringer'],
+]
+
+function SoftEntry({ size = 'md' }: { size?: 'md' | 'xl' }) {
+  const xl = size === 'xl' ? ' btn-xl' : ''
+  return (
+    <div className="soft-entry">
+      <a className={`btn btn-ghost${xl}`} href={GYM.whatsapp} target="_blank" rel="noreferrer">
+        {COPY.ctaWhatsApp}
+      </a>
+      <a className={`btn btn-ghost${xl}`} href={GYM.phoneHref}>
+        Anrufen
+      </a>
+    </div>
+  )
+}
+
 function PlanCard({ plan }: { plan: Plan }) {
   return (
     <article className={`price-card accent-${plan.accent}${plan.featured ? ' is-featured' : ''}`}>
       {plan.featured ? <p className="price-featured">{COPY.priceFeatured}</p> : null}
-      <p className="price-tag">{plan.tag}</p>
+      <p className="price-tag">{plan.term}</p>
       <h3>{plan.name}</h3>
-      <p className="price-term">{plan.term}</p>
+      <p className="price-term">{plan.tag}</p>
       <p className="price-sum">
         <strong>{plan.price}€</strong>
         <span>{plan.unit}</span>
@@ -47,6 +72,7 @@ function PlanCard({ plan }: { plan: Plan }) {
           {COPY.termTotalLabel}: {termTotalLabel(plan)}
         </p>
       ) : null}
+      {plan.id === 'daypass' ? null : <p className="price-cancel-after">{COPY.priceCancelAfter}</p>}
       <ul>
         {plan.bullets.map((item) => (
           <li key={item}>{item}</li>
@@ -73,9 +99,21 @@ function GymMap() {
           loading="lazy"
           referrerPolicy="no-referrer"
         />
-      ) : null}
+      ) : (
+        <div className="map-fallback">
+          <p className="map-fallback-title">{COPY.mapFallbackTitle}</p>
+          <p>{COPY.mapDirections}</p>
+          <p>
+            <a href={GYM.whatsapp} target="_blank" rel="noreferrer">
+              {COPY.ctaWhatsApp}
+            </a>
+            {' · '}
+            <a href={GYM.phoneHref}>{GYM.phone}</a>
+          </p>
+        </div>
+      )}
       <a className="btn btn-ghost" href={GYM.mapsUrl} target="_blank" rel="noreferrer">
-        Karte
+        In Karten öffnen
       </a>
     </div>
   )
@@ -94,20 +132,22 @@ function FighterInstagram({ url, handle }: { url: string; handle: string }) {
 
 function EsnPartner() {
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(false)
 
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(GYM.esn.code)
       setCopied(true)
+      setCopyError(false)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setCopied(false)
+      setCopyError(true)
     }
   }
 
   return (
-    <section className="esn" id="esn" data-reveal aria-label="ESN Partner · Werbung">
-      <div className="esn-glow" aria-hidden="true" />
+    <section className="esn esn-compact" id="esn" data-reveal aria-label="ESN Partner · Werbung">
       <div className="esn-inner">
         <a className="esn-brand" href={GYM.esn.url} target="_blank" rel="noopener noreferrer">
           <img src={GYM.esn.logo} alt="ESN · Elite Sports Nutrients" width={1024} height={724} />
@@ -133,10 +173,11 @@ function EsnPartner() {
               <button className="btn btn-ghost esn-copy-btn" type="button" onClick={() => void copyCode()}>
                 {copied ? COPY.esnCopied : COPY.esnCopy}
               </button>
+              {copyError ? <p className="esn-copy-error">{COPY.copyFail}</p> : null}
             </div>
           </div>
           <div className="esn-actions">
-            <a className="btn btn-solid btn-xl" href={GYM.esn.url} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn-ghost" href={GYM.esn.url} target="_blank" rel="noopener noreferrer">
               {COPY.esnCta}
             </a>
             <p className="esn-hint">{COPY.esnHint}</p>
@@ -166,6 +207,60 @@ function FaqList() {
   )
 }
 
+function HeroVideo() {
+  return (
+    <video
+      className="hero-video"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      poster="/videos/hero/konni-hero-web-poster.jpg?v=6"
+      aria-hidden="true"
+      tabIndex={-1}
+    >
+      <source src="/videos/hero/konni-hero-web-720p.mp4?v=6" type="video/mp4" media="(max-width: 767px)" />
+      <source src="/videos/hero/konni-hero-web-1080p.webm?v=6" type="video/webm" />
+      <source src="/videos/hero/konni-hero-web-1080p.mp4?v=6" type="video/mp4" />
+    </video>
+  )
+}
+
+function TodayChip() {
+  const [next, setNext] = useState(() => nextClassToday())
+
+  useEffect(() => {
+    const tick = () => setNext(nextClassToday())
+    tick()
+    const id = window.setInterval(tick, 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  if (!next) return null
+
+  return (
+    <a className="today-chip" href="/#plan">
+      <span className="today-chip-label">{COPY.heroTodayLabel}</span>
+      <strong>
+        {next.time} · {next.title}
+      </strong>
+    </a>
+  )
+}
+
+function PublicDock() {
+  return (
+    <div className="public-dock" role="navigation" aria-label="Schnellkontakt">
+      <a href={GYM.whatsapp} target="_blank" rel="noreferrer">
+        {COPY.ctaWhatsApp}
+      </a>
+      <a href={GYM.phoneHref}>Anrufen</a>
+      <Link href={href('join')}>{COPY.ctaJoin}</Link>
+    </div>
+  )
+}
+
 export function Home() {
   useSiteMotion(true)
 
@@ -175,7 +270,6 @@ export function Home() {
       if (!window.location.hash) return
       scrollToHash()
     }
-    // Wait one frame so Lenis is registered before the first hash scroll.
     timer = window.setTimeout(go, 50)
     window.addEventListener('popstate', go)
     return () => {
@@ -187,27 +281,12 @@ export function Home() {
   return (
     <main className="home">
       <section className="hero-slam" id="top">
-        <video
-          className="hero-video"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/videos/hero/konni-hero-web-poster.jpg?v=6"
-          aria-hidden="true"
-          tabIndex={-1}
-        >
-          <source src="/videos/hero/konni-hero-web-720p.mp4?v=6" type="video/mp4" media="(max-width: 767px)" />
-          <source src="/videos/hero/konni-hero-web-1080p.webm?v=6" type="video/webm" />
-          <source src="/videos/hero/konni-hero-web-1080p.mp4?v=6" type="video/mp4" />
-        </video>
+        <HeroVideo />
         <div className="hero-video-shade" aria-hidden="true" />
         <div className="hero-flash" aria-hidden="true" />
         <div className="hero-slash" aria-hidden="true" />
         <div className="hero-poster">
           <div className="hero-logo-wrap">
-            <img className="hero-logo ghost cyan" src={GYM.logo} alt="" width={1036} height={1125} />
             <img className="hero-logo ghost red" src={GYM.logo} alt="" width={1036} height={1125} />
             <img className="hero-logo" src={GYM.logo} alt={GYM.name} width={1036} height={1125} />
           </div>
@@ -220,21 +299,21 @@ export function Home() {
             </a>
           </p>
           <h1>
-            <span className="sr-only">MMA Gym in Leipzig. {COPY.gymName}. </span>
+            <span className="sr-only">MMA Gym in Leipzig. </span>
             <span className="hero-name">
               {COPY.heroName.split(/\s+/).map((part, index) => (
-                <span key={part}>
+                <span key={`${part}-${index}`}>
                   {index > 0 ? <br /> : null}
                   {part}
                 </span>
               ))}
             </span>
-            <span className="hero-mma">
-              {COPY.heroMma} <span className="hero-city">{COPY.heroCity}</span>
-            </span>
+            <span className="hero-mma">{COPY.heroMma}</span>
+            <span className="hero-city">{COPY.heroCity}</span>
           </h1>
         </div>
         <p className="hero-hit">{COPY.heroHit}</p>
+        <TodayChip />
         <div className="hero-actions">
           <Link className="btn btn-solid btn-xl" href={href('join')}>
             {COPY.ctaJoinNow}
@@ -247,17 +326,14 @@ export function Home() {
         <span>{COPY.tape}</span>
       </p>
 
-      <section className="halle" aria-label="Die Halle">
+      <section className="halle halle-featured" aria-label="Die Halle">
         {(
           [
             [GYM.hall.cageStrip, 'MMA-Käfig in der KONNI Arena'],
             [GYM.hall.floor, 'Trainingsfläche mit Hex-Licht'],
-            [GYM.hall.depth, 'Blick durch die Halle'],
-            [GYM.hall.marks, 'KONNI MMA Wandlogo'],
-            [GYM.hall.ropes, 'MMA-Käfig frontal mit Hex-Licht'],
           ] as const
         ).map(([src, alt]) => (
-          <img key={src} src={src} alt={alt} width={640} height={480} loading="lazy" />
+          <img key={src} src={src} alt={alt} width={960} height={720} loading="lazy" />
         ))}
       </section>
 
@@ -287,7 +363,7 @@ export function Home() {
         <h2>
           {COPY.aboutTitleStart}
           <br />
-          <span className="opening-when">{COPY.aboutTitleDate}</span> {COPY.aboutTitleEnd}
+          <span className="opening-when">{COPY.aboutTitleDate}</span>
         </h2>
         <div className="opening-copy">
           {COPY.aboutParas.map((para) => (
@@ -296,7 +372,7 @@ export function Home() {
         </div>
         <div className="opening-card">
           <p>
-            <span>📍</span> {COPY.aboutPlace}
+            <strong>Ort</strong> {COPY.aboutPlace}
           </p>
           <p>
             {COPY.aboutStreet}
@@ -304,7 +380,7 @@ export function Home() {
             {COPY.aboutZip}
           </p>
           <p>
-            <span>📅</span> <span className="opening-when">{COPY.aboutWhen}</span>
+            <strong>Zeiten</strong> <span className="opening-when">{COPY.aboutWhen}</span>
           </p>
         </div>
         <p className="opening-close">{COPY.aboutClose}</p>
@@ -312,6 +388,7 @@ export function Home() {
           <Link className="btn btn-ghost btn-xl" href="/#preise">
             {COPY.aboutToPrices}
           </Link>
+          <SoftEntry />
         </div>
       </section>
 
@@ -321,7 +398,7 @@ export function Home() {
         <p className="who-lead">{COPY.whoLead}</p>
         <ul className="who-grid">
           {COPY.whoPeople.map(([name, text]) => (
-            <li key={name}>
+            <li key={name} className={name.startsWith('Jugend') ? 'who-youth' : undefined}>
               <h3>{name}</h3>
               <p>{text}</p>
             </li>
@@ -331,6 +408,7 @@ export function Home() {
           <Link className="btn btn-solid" href="/#preise">
             {COPY.whoToPrices}
           </Link>
+          <SoftEntry />
         </div>
       </section>
 
@@ -351,10 +429,16 @@ export function Home() {
       <section className="block schedule" id="plan" data-reveal>
         <h2>{COPY.planTitle}</h2>
         <p className="lead">{COPY.planNote}</p>
+        <p className="lead plan-glossary">
+          {COPY.planBeginnerHint}: Boxen Basic, MMA Basic.
+          <br />
+          {COPY.planSparringHint} {COPY.planOpenMatHint}
+        </p>
         <p className="lead">{COPY.planNoteYouth}</p>
         <div className="kursplan-legend" aria-hidden="true">
           <span className="kursplan-legend-all">{COPY.planLegendAll}</span>
           <span className="kursplan-legend-advanced">{COPY.planLegendAdvanced}</span>
+          <span className="kursplan-legend-beginner">{COPY.planBeginnerHint}</span>
         </div>
         <div className="schedule-frame">
           <div className="kursplan-scroll kursplan-desktop">
@@ -382,11 +466,16 @@ export function Home() {
                           </td>
                         )
                       }
+                      const beginner = isBeginnerFriendlyTitle(cell.title)
                       return (
-                        <td key={day.id} className={`kursplan-slot accent-${cell.accent}`}>
+                        <td
+                          key={day.id}
+                          className={`kursplan-slot accent-${cell.accent}${beginner ? ' is-beginner' : ''}`}
+                        >
                           {cell.when ? <span className="kursplan-when">{cell.when}</span> : null}
                           <strong>{cell.title}</strong>
                           <span className={`kursplan-level is-${cell.level}`}>{kursLevelLabel(cell.level)}</span>
+                          {beginner ? <span className="kursplan-beginner">{COPY.planBeginnerHint}</span> : null}
                         </td>
                       )
                     })}
@@ -401,13 +490,22 @@ export function Home() {
                 <h3>{day.label}</h3>
                 {entries.length ? (
                   <ul>
-                    {entries.map((entry) => (
-                      <li key={`${day.id}-${entry.time}-${entry.slot.title}`} className={`kursplan-slot accent-${entry.slot.accent}`}>
-                        <span className="kursplan-when">{entry.time}</span>
-                        <strong>{entry.slot.title}</strong>
-                        <span className={`kursplan-level is-${entry.slot.level}`}>{kursLevelLabel(entry.slot.level)}</span>
-                      </li>
-                    ))}
+                    {entries.map((entry) => {
+                      const beginner = isBeginnerFriendlyTitle(entry.slot.title)
+                      return (
+                        <li
+                          key={`${day.id}-${entry.time}-${entry.slot.title}`}
+                          className={`kursplan-slot accent-${entry.slot.accent}${beginner ? ' is-beginner' : ''}`}
+                        >
+                          <span className="kursplan-when">{entry.time}</span>
+                          <strong>{entry.slot.title}</strong>
+                          <span className={`kursplan-level is-${entry.slot.level}`}>
+                            {kursLevelLabel(entry.slot.level)}
+                          </span>
+                          {beginner ? <span className="kursplan-beginner">{COPY.planBeginnerHint}</span> : null}
+                        </li>
+                      )
+                    })}
                   </ul>
                 ) : (
                   <p className="kursplan-empty">{COPY.planEmpty}</p>
@@ -415,23 +513,6 @@ export function Home() {
               </article>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="block pricing" id="preise" data-reveal>
-        <h2>{COPY.priceTitle}</h2>
-        <p className="lead">{COPY.priceLead}</p>
-        <div className="price-grid">
-          {PUBLIC_PLANS.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
-          ))}
-        </div>
-        <p className="price-foot">{COPY.priceFoot}</p>
-        <div className="price-close">
-          <p>{COPY.priceClose}</p>
-          <Link className="btn btn-solid btn-xl" href={href('join')}>
-            {COPY.ctaJoinNow}
-          </Link>
         </div>
       </section>
 
@@ -443,13 +524,13 @@ export function Home() {
           <div className="duo-copy">
             <FighterInstagram url={GYM.konradInstagram} handle={GYM.konradInstagramHandle} />
             <p className="fighter-kicker">{COPY.konradRole}</p>
-            <h2>
+            <h2 id="konrad-dyrschka">
               KONRAD
               <br />
               DYRSCHKA
             </h2>
             <ul className="fighter-facts">
-              {COPY.konradFacts.map(([value, label]) => (
+              {KONRAD_FACTS.map(([value, label]) => (
                 <li key={label}>
                   <strong>{value}</strong>
                   <span>{label}</span>
@@ -457,6 +538,10 @@ export function Home() {
               ))}
             </ul>
             <p className="fighter-bio">{COPY.konradBio}</p>
+            <p className="fighter-bio">
+              {KONRAD.record} Pro · {KONRAD.oktagonRecord} OKTAGON · {KONRAD.currentStreak} Siege in Folge ·{' '}
+              {KONRAD.recordNote}
+            </p>
           </div>
         </article>
         <article className="duo-card">
@@ -476,49 +561,7 @@ export function Home() {
         </article>
       </section>
 
-      <section
-        className="konrad-profile"
-        id="konrad-dyrschka"
-        data-reveal
-        aria-label="Konrad Dyrschka – MMA-Profi und Head Coach"
-      >
-        <div className="konrad-profile-media">
-          <img
-            src={GYM.konradCage}
-            alt="Konrad Dyrschka im MMA-Käfig des KONNI MMA GYM Leipzig"
-            width={1179}
-            height={1329}
-            loading="lazy"
-          />
-        </div>
-        <div className="konrad-profile-copy">
-          <p className="konrad-profile-kicker">{COPY.konradSectionKicker}</p>
-          <h2>{COPY.konradSectionTitle}</h2>
-          <p className="konrad-profile-lead">{COPY.konradSectionLead}</p>
-          {COPY.konradSectionParas.map((para) => (
-            <p key={para.slice(0, 32)}>{para}</p>
-          ))}
-          <p className="konrad-profile-stats" aria-label="Kampfrekord Konrad Dyrschka">
-            <strong>{KONRAD.record}</strong>
-            <span>Pro-Rekord · {KONRAD.recordNote}</span>
-            <strong>{KONRAD.oktagonRecord}</strong>
-            <span>OKTAGON</span>
-            <strong>{KONRAD.currentStreak}</strong>
-            <span>Siege in Folge</span>
-          </p>
-          <h3>{COPY.konradSectionMilestonesTitle}</h3>
-          <ul className="konrad-milestones">
-            {KONRAD.milestones.map((item) => (
-              <li key={item.label}>
-                <strong>{item.label}</strong>
-                <span>{item.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="press" id="presse" data-reveal aria-label="Presse über Konrad Dyrschka">
+      <section className="press press-compact" id="presse" data-reveal aria-label="Presse über Konrad Dyrschka">
         <div className="press-head">
           <p className="press-kicker">{COPY.pressKicker}</p>
           <h2>{COPY.pressTitle}</h2>
@@ -556,7 +599,7 @@ export function Home() {
           </p>
         </div>
         <ul className="reviews-grid">
-          {GOOGLE_REVIEWS.quotes.map((item) => (
+          {GOOGLE_REVIEWS.quotes.slice(0, 3).map((item) => (
             <li key={item.name}>
               <figure className="review-card">
                 <div className="review-meta">
@@ -585,12 +628,28 @@ export function Home() {
         </div>
       </section>
 
+      <section className="block pricing" id="preise" data-reveal>
+        <h2>{COPY.priceTitle}</h2>
+        <p className="lead">{COPY.priceLead}</p>
+        <div className="price-grid">
+          {PUBLIC_PLANS.map((plan) => (
+            <PlanCard key={plan.id} plan={plan} />
+          ))}
+        </div>
+        <p className="price-foot">{COPY.priceFoot}</p>
+        <div className="price-close">
+          <p>{COPY.priceClose}</p>
+          <Link className="btn btn-solid btn-xl" href={href('join')}>
+            {COPY.ctaJoinNow}
+          </Link>
+          <SoftEntry size="xl" />
+        </div>
+      </section>
+
       <section className="block faq" id="faq">
         <h2>{COPY.faqTitle}</h2>
         <FaqList />
       </section>
-
-      <EsnPartner />
 
       <section className="block contact" id="kontakt">
         <h2>{COPY.contactTitle}</h2>
@@ -611,6 +670,7 @@ export function Home() {
                 {GYM.instagramHandle}
               </a>
             </p>
+            <p className="contact-directions">{COPY.mapDirections}</p>
             <p>
               {COPY.locMail}: <a href={`mailto:${GYM.legalEmail}`}>{GYM.legalEmail}</a>
             </p>
@@ -634,6 +694,9 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <EsnPartner />
+      <PublicDock />
     </main>
   )
 }

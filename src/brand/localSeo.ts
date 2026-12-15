@@ -65,7 +65,7 @@ export const LOCAL_HUBS: Record<LocalHubId, LocalHub> = {
     beats: [
       {
         title: 'Einsteiger',
-        text: 'MMA Basic und All Levels. Sag vorher Bescheid, dann passen wir die Stunde an.',
+        text: 'MMA Basic und Kurse für alle Level. Sag vorher Bescheid, dann passen wir die Stunde an.',
       },
       {
         title: 'Mit Erfahrung',

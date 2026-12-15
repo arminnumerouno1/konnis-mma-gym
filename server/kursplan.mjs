@@ -66,7 +66,7 @@ export const KURSPLAN = [
 ]
 
 export function kursLevelLabel(level) {
-  return level === 'advanced' ? 'Fortgeschrittene' : 'All Levels'
+  return level === 'advanced' ? 'Fortgeschrittene' : 'Alle Level'
 }
 
 /** Courses grouped by day for the stacked mobile layout. Empty days stay listed. */

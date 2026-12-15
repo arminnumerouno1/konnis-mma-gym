@@ -35,7 +35,54 @@ export const KURSPLAN_TIMES = RAW_TIMES as readonly string[]
 export const KURSPLAN = RAW_KURSPLAN as KursCell[][]
 
 export function kursLevelLabel(level: KursLevel) {
-  return rawKursLevelLabel(level) as 'Fortgeschrittene' | 'All Levels'
+  return rawKursLevelLabel(level) as 'Fortgeschrittene' | 'Alle Level'
+}
+
+const BEGINNER_TITLES = new Set(['Boxen Basic', 'MMA Basic', 'Open Mat'])
+
+export function isBeginnerFriendlyTitle(title: string) {
+  return BEGINNER_TITLES.has(title)
+}
+
+/** Next upcoming class today (Europe/Berlin), or null if none left / Sunday. */
+export function nextClassToday(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now)
+  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? ''
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
+  const dayMap: Record<string, string> = {
+    Mon: 'mo',
+    Tue: 'di',
+    Wed: 'mi',
+    Thu: 'do',
+    Fri: 'fr',
+    Sat: 'sa',
+  }
+  const dayId = dayMap[weekday]
+  if (!dayId) return null
+  const dayPlan = kursplanByDay().find((row) => row.day.id === dayId)
+  if (!dayPlan) return null
+  const nowMinutes = hour * 60 + minute
+  for (const entry of dayPlan.entries) {
+    const start = entry.time.split('–')[0]?.trim() ?? ''
+    const [h, m] = start.split(':').map(Number)
+    if (!Number.isFinite(h) || !Number.isFinite(m)) continue
+    if (h * 60 + m >= nowMinutes - 15) {
+      return {
+        dayLabel: dayPlan.day.label,
+        time: entry.time,
+        title: entry.slot.title,
+        level: entry.slot.level,
+      }
+    }
+  }
+  return null
 }
 
 export type KursDayEntry = {
