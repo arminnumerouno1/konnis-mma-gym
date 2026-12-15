@@ -4121,11 +4121,15 @@ function MemberPane({
           <p className="admin-muted">
             {member.guardian?.signedAt
               ? `Vollmacht liegt vor (${member.guardian.signedVia === 'paper' ? 'Papier/Scan' : member.guardian.signedVia || 'erfasst'}, ${deDate(member.guardian.signedAt)}). Zahlung und Training sind freigegeben.`
-              : 'Ohne unterschriebene Elternvollmacht kein Training und keine Abbuchung. Status bleibt „Angemeldet“. Vollmacht-PDF geht an die Eltern-Mail. Scan hier hochladen oder Häkchen setzen — dann gehen Zahlungslink und Check-in-Code automatisch raus.'}
+              : 'Ohne unterschriebene Elternvollmacht kein Training und keine Abbuchung. Status bleibt „Angemeldet“. „Vollmacht erneut senden“ schickt nur das Formular an die Eltern. Rot „fehlt“ gilt für den unterschriebenen Scan — nicht für die Mail.'}
           </p>
-          <p className="admin-muted" id="admin-guardian-mail-status">
+          <p
+            className={member.guardianMandateMailAt ? 'admin-ok' : 'admin-muted'}
+            id="admin-guardian-mail-status"
+            role="status"
+          >
             {member.guardianMandateMailAt
-              ? `Vollmacht-Mail zuletzt: ${deDateTime(member.guardianMandateMailAt)} an ${member.guardian?.email || '—'}.`
+              ? `✓ Mail an Eltern raus: ${deDateTime(member.guardianMandateMailAt)} → ${member.guardian?.email || '—'}`
               : 'Noch keine Vollmacht-Mail aus der Verwaltung erfasst.'}
           </p>
           <GuardianFields value={guardian} onChange={setGuardian} />

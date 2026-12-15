@@ -3938,7 +3938,12 @@ p,
 }
 
 .admin-ok {
-  color: var(--ok, #1a7a3c);
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(46, 160, 90, 0.45);
+  background: rgba(46, 160, 90, 0.12);
+  color: #7ddea3;
+  font-weight: 600;
 }
 
 .admin-linkish {
