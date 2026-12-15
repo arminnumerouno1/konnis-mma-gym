@@ -301,12 +301,9 @@ export function Home() {
           <h1>
             <span className="sr-only">MMA Gym in Leipzig. </span>
             <span className="hero-name">
-              {COPY.heroName.split(/\s+/).map((part, index) => (
-                <span key={`${part}-${index}`}>
-                  {index > 0 ? <br /> : null}
-                  {part}
-                </span>
-              ))}
+              KONNI MMA
+              <br />
+              GYM
             </span>
             <span className="hero-mma">{COPY.heroMma}</span>
             <span className="hero-city">{COPY.heroCity}</span>
