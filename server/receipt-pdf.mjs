@@ -22,6 +22,8 @@ function money(value) {
 
 function periodLabel(period, kind) {
   if (kind === 'fee' || period === 'fee') return 'Aufnahmegebühr'
+  if (kind === 'mahnfee') return `Mahngebuehr ${period}`
+  if (kind === 'returnfee') return `Ruecklastschrift ${period}`
   if (kind === 'day') return `Day Pass ${germanDate(period) || period}`
   const match = /^(\d{4})-(\d{2})$/.exec(String(period ?? ''))
   if (!match) return String(period ?? '')

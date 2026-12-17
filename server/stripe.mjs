@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { checkoutComplete, sendContractMailOnce } from './contract-mail.mjs'
+import { applyCollectionFailureFees, isSepaCollectionFailure } from './collection-fees.mjs'
 import { isoDate, setPayment } from './member-model.mjs'
 import { createMemberStore } from './member-store.mjs'
 import { sendPaymentFailedEmail } from './membership-mail.mjs'
@@ -349,8 +350,34 @@ export function applyStripeEvent(db, event, today = isoDate()) {
       today,
     })
   }
+  let collectionFees = []
+  if (status === 'failed') {
+    const sepa = isSepaCollectionFailure(next, invoice)
+    const applied = applyCollectionFailureFees(
+      next,
+      {
+        period,
+        sepa,
+        source: 'stripe',
+        ref: invoice.id,
+        note: sepa
+          ? 'Mahngebühr · SEPA-Abbuchung fehlgeschlagen'
+          : 'Mahngebühr · Abbuchung fehlgeschlagen',
+      },
+      today,
+    )
+    next = applied.member
+    collectionFees = applied.added
+  }
   db.members[index] = next
-  return { handled: true, memberId: member.id, period, status, feePaid: feeCents > 0 }
+  return {
+    handled: true,
+    memberId: member.id,
+    period,
+    status,
+    feePaid: feeCents > 0,
+    collectionFees,
+  }
 }
 
 async function readRaw(req) {
@@ -441,11 +468,16 @@ export function createStripeHandler({
         console.error('[stripe] retry url', error)
       }
     }
+    const freshMember = (await store.load()).members.find((row) => row.id === result.memberId) || member
+    const feeExtra = (result.collectionFees || []).reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+    const baseAmount = Number(freshMember.price) || 0
     let mailed = 'skipped'
     try {
-      mailed = await sendFailMail(env, member, {
+      mailed = await sendFailMail(env, freshMember, {
         period: result.period,
-        amount: member.price,
+        amount: baseAmount,
+        fees: result.collectionFees || [],
+        feesTotal: feeExtra,
         retryUrl,
         retryKind,
       })

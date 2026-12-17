@@ -797,6 +797,14 @@ function periodLabel(period: string) {
   return deDate(period)
 }
 
+function paymentRowLabel(row: { kind: string; period: string }) {
+  if (row.kind === 'fee') return 'Aufnahmegebühr'
+  if (row.kind === 'day') return deDate(row.period)
+  if (row.kind === 'mahnfee') return `Mahngebühr ${periodLabel(row.period)}`
+  if (row.kind === 'returnfee') return `Rücklastschrift ${periodLabel(row.period)}`
+  return periodLabel(row.period)
+}
+
 function DuesPanel({
   onOpenMember,
   initialPeriod = '',
@@ -4305,7 +4313,7 @@ function MemberPane({
               }}
             >
               <strong>
-                {row.kind === 'fee' ? 'Aufnahmegebühr' : row.kind === 'day' ? deDate(row.period) : row.period}
+                {paymentRowLabel(row)}
               </strong>
               <span>{PAY_LABEL[row.status]}</span>
               <small>

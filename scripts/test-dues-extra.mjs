@@ -17,6 +17,13 @@ import { buildCheckoutFields } from '../server/stripe-checkout.mjs'
 import { nextDunningStage, runDueReminders } from '../server/dues-cron.mjs'
 import { paymentFailedMailHtml } from '../server/membership-mail.mjs'
 import { allocateInvoiceNumber, buildReceiptPdf } from '../server/receipt-pdf.mjs'
+import {
+  applyCollectionFailureFees,
+  applyMahnFeesForOpenMonths,
+  isSepaCollectionFailure,
+  MAHN_FEE_EUR,
+  RETURN_FEE_EUR,
+} from '../server/collection-fees.mjs'
 
 function assert(cond, message) {
   if (!cond) throw new Error(message)
@@ -456,5 +463,115 @@ assert(
     'paid',
   'November stays paid after late finalized',
 )
+
+{
+  const base = memberFromSignup(
+    {
+      id: 'fee-fail-1',
+      status: 'active',
+      plan: 'standard',
+      planName: 'Standard',
+      price: 99.99,
+      termMonths: 24,
+      fee: 0,
+      firstName: 'Fail',
+      lastName: 'Sepa',
+      email: 'fail-sepa@example.com',
+      phone: '01700000001',
+      startDate: '2026-11-01',
+      payMethod: 'card',
+      stripe: { customerId: 'cus_fail_sepa', collection: 'sepa' },
+    },
+    '2026-11-01',
+  )
+  const beforeStart = applyCollectionFailureFees(
+    setPayment(base, { period: '2026-12', kind: 'month', status: 'failed' }, '2026-12-05'),
+    { period: '2026-12', sepa: true, source: 'stripe', ref: 'in_before' },
+    '2026-12-05',
+  )
+  assert(beforeStart.added.length === 0, 'no collection fees before January 2027')
+
+  const withOpenMonth = setPayment(base, { period: '2027-01', kind: 'month', status: 'failed' }, '2027-01-05')
+  assert(isSepaCollectionFailure(withOpenMonth), 'sepa collection detected from member stripe.collection')
+
+  const once = applyCollectionFailureFees(
+    withOpenMonth,
+    { period: '2027-01', sepa: true, source: 'stripe', ref: 'in_fail_1' },
+    '2027-01-05',
+  )
+  assert(once.added.length === 2, 'sepa fail adds mahn + return fee')
+  assert(
+    once.member.payments.some((row) => row.kind === 'mahnfee' && row.period === '2027-01' && row.amount === MAHN_FEE_EUR),
+    'mahnfee 5€ open',
+  )
+  assert(
+    once.member.payments.some(
+      (row) => row.kind === 'returnfee' && row.period === '2027-01' && row.amount === RETURN_FEE_EUR,
+    ),
+    'returnfee 10€ open',
+  )
+  const again = applyCollectionFailureFees(
+    once.member,
+    { period: '2027-01', sepa: true, source: 'stripe', ref: 'in_fail_2' },
+    '2027-01-06',
+  )
+  assert(again.added.length === 0, 'fees are idempotent per month')
+
+  const cardOnly = applyCollectionFailureFees(
+    setPayment(
+      { ...base, id: 'fee-fail-card', stripe: { customerId: 'cus_fail_card', collection: 'card' }, payMethod: 'card' },
+      { period: '2027-01', kind: 'month', status: 'failed' },
+      '2027-01-05',
+    ),
+    { period: '2027-01', sepa: false, source: 'stripe' },
+    '2027-01-05',
+  )
+  assert(cardOnly.added.length === 1 && cardOnly.added[0].kind === 'mahnfee', 'card fail only mahnfee')
+
+  const transfer = memberFromSignup(
+    {
+      id: 'fee-mahn-transfer',
+      status: 'active',
+      plan: 'standard',
+      planName: 'Standard',
+      price: 99.99,
+      termMonths: 24,
+      fee: 0,
+      firstName: 'Ueber',
+      lastName: 'Weiser',
+      email: 'transfer-mahn@example.com',
+      phone: '01700000002',
+      startDate: '2026-10-01',
+      payMethod: 'transfer',
+    },
+    '2026-10-01',
+  )
+  const transferOpen = setPayment(transfer, { period: '2027-01', kind: 'month', status: 'open' }, '2027-01-15')
+  const mahnung = applyMahnFeesForOpenMonths(
+    transferOpen,
+    { periods: ['2026-12', '2027-01'], source: 'mahnung', ref: 'mahnung1' },
+    '2027-01-15',
+  )
+  assert(
+    mahnung.added.length === 1 &&
+      mahnung.member.payments.some(
+        (row) => row.kind === 'mahnfee' && row.period === '2027-01' && row.amount === MAHN_FEE_EUR,
+      ),
+    'mahnung adds 5€ only for months from January 2027',
+  )
+  assert(
+    !mahnung.member.payments.some((row) => row.kind === 'returnfee'),
+    'transfer mahnung has no return fee',
+  )
+
+  const failHtml = paymentFailedMailHtml(once.member, {
+    period: '2027-01',
+    amount: 99.99,
+    fees: once.added,
+    feesTotal: 15,
+  })
+  assert(failHtml.includes('Mahngebühr') && failHtml.includes('Rücklastschriftgebühr'), 'fail mail lists fees')
+  assert(failHtml.includes('5,00€') && failHtml.includes('10,00€'), 'fail mail shows fee amounts')
+}
 
 console.log('dues extra tests ok')

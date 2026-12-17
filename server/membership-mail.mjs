@@ -662,19 +662,37 @@ export function paymentFailedMailSubject() {
   return 'Zahlung fehlgeschlagen · KONNI MMA GYM'
 }
 
-export function paymentFailedMailHtml(record, { period = '', amount = 0, retryUrl = '', retryKind = '' } = {}) {
+export function paymentFailedMailHtml(
+  record,
+  { period = '', amount = 0, fees = [], feesTotal = 0, retryUrl = '', retryKind = '' } = {},
+) {
   const first = escapeMail(record.firstName || whoOf(record))
   const when = escapeMail(periodMailLabel(period) || period || 'dieser Monat')
   const total = escapeMail(Number(amount || record.price || 0).toFixed(2).replace('.', ','))
+  const feeLines = (Array.isArray(fees) ? fees : [])
+    .map((row) => {
+      const label = row.kind === 'returnfee' ? 'Rücklastschriftgebühr' : 'Mahngebühr'
+      const euro = Number(row.amount || 0).toFixed(2).replace('.', ',')
+      return `<li>${escapeMail(label)}: <strong>${escapeMail(euro)}€</strong></li>`
+    })
+    .join('')
+  const feesBlock = feeLines
+    ? `<p>Zusätzlich sind angefallen:</p><ul>${feeLines}</ul>${
+        feesTotal > 0
+          ? `<p>Offene Gebühren gesamt: <strong>${escapeMail(Number(feesTotal).toFixed(2).replace('.', ','))}€</strong> (Endpreise inkl. MwSt.).</p>`
+          : ''
+      }`
+    : ''
   const link = String(retryUrl || '').trim()
   const ctaLabel = retryKind === 'portal' ? 'Karte prüfen / Zahlung nachholen' : 'Zahlung erneut einrichten'
   const cta = link
     ? `<p><a href="${escapeMail(link)}" style="display:inline-block;background:#c4121a;color:#fff;text-decoration:none;padding:12px 18px;font-weight:bold">${ctaLabel}</a></p>
 <p style="color:#666;font-size:13px">Der Link öffnet ${retryKind === 'portal' ? 'dein Stripe-Kundenportal' : 'die Zahlungsseite'}.</p>`
-    : `<p>Bitte prüfe Karte oder Apple Pay und sorge für Deckung. Danach versucht Stripe es erneut.</p>`
+    : `<p>Bitte prüfe Karte, Apple Pay oder Kontodeckung. Danach versucht Stripe es erneut.</p>`
   return `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;line-height:1.55;max-width:640px">
 <p>Hi ${first},</p>
 <p>die Abbuchung für <strong>${when}</strong> (<strong>${total}€</strong>) ist bei Stripe fehlgeschlagen.</p>
+${feesBlock}
 ${cta}
 <p>Alternativ kannst du auch überweisen:</p>
 <p><strong>Konto</strong><br>${accountLines()}</p>
@@ -683,14 +701,18 @@ ${cta}
 </div>`
 }
 
-export async function sendPaymentFailedEmail(env, record, { period = '', amount = 0, retryUrl = '', retryKind = '' } = {}) {
+export async function sendPaymentFailedEmail(
+  env,
+  record,
+  { period = '', amount = 0, fees = [], feesTotal = 0, retryUrl = '', retryKind = '' } = {},
+) {
   const apiKey = env.BREVO_API_KEY?.trim()
   if (!apiKey || !record?.email) return 'skipped'
   return sendSmtp(env, {
     to: record.email,
     name: whoOf(record),
     subject: paymentFailedMailSubject(),
-    html: paymentFailedMailHtml(record, { period, amount, retryUrl, retryKind }),
+    html: paymentFailedMailHtml(record, { period, amount, fees, feesTotal, retryUrl, retryKind }),
   })
 }
 

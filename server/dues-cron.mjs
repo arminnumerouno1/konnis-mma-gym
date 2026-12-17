@@ -1,4 +1,5 @@
 import { CRON_SECRET_MIN } from './admin-guard.mjs'
+import { applyMahnFeesForOpenMonths } from './collection-fees.mjs'
 import { DEFAULT_BILLING_START, openDuesOf } from './member-model.mjs'
 import { createMemberStore } from './member-store.mjs'
 import { sendReminderEmail } from './membership-mail.mjs'
@@ -93,12 +94,27 @@ export async function runDueReminders({
   const byStage = { reminder: 0, mahnung1: 0, mahnung2: 0 }
   const errors = []
   for (const row of candidates.slice(0, limit)) {
+    // Ab 1. Mahnung: Mahngebühr 5€ je offenem Beitragsmonat — vor dem Mail, damit die Summe stimmt.
+    let billed = row.member
+    let dues = row.dues
+    if (row.stage === 'mahnung1' || row.stage === 'mahnung2') {
+      const monthPeriods = (row.dues.openRows || [])
+        .filter((item) => item.kind === 'month')
+        .map((item) => item.period)
+      billed = applyMahnFeesForOpenMonths(
+        billed,
+        { periods: monthPeriods.length ? monthPeriods : row.dues.openPeriods, source: 'cron', ref: row.stage },
+        today,
+      ).member
+      dues = openDuesOf(billed, today)
+    }
+
     let mailed = 'skipped'
     try {
-      mailed = await sendReminder(env, row.member, {
+      mailed = await sendReminder(env, billed, {
         stage: row.stage,
-        periods: row.dues.openPeriods,
-        amount: row.dues.openAmount,
+        periods: dues.openPeriods,
+        amount: dues.openAmount,
       })
     } catch (error) {
       errors.push({ id: row.member.id, error: String(error?.message || error) })
@@ -109,8 +125,8 @@ export async function runDueReminders({
     const entry = {
       at,
       stage: row.stage,
-      periods: row.dues.openPeriods,
-      amount: row.dues.openAmount,
+      periods: dues.openPeriods,
+      amount: dues.openAmount,
       email: row.member.email,
       mail: mailed,
       source: 'cron',
@@ -118,10 +134,9 @@ export async function runDueReminders({
     await store.update((fresh) => {
       const index = fresh.members.findIndex((item) => item.id === row.member.id)
       if (index < 0) return fresh
-      const current = fresh.members[index]
       fresh.members[index] = {
-        ...current,
-        reminders: [...(current.reminders ?? []), entry].slice(-40),
+        ...billed,
+        reminders: [...(fresh.members[index].reminders ?? []), entry].slice(-40),
         updatedAt: at,
       }
       return fresh

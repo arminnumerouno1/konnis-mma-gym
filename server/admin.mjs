@@ -7,6 +7,7 @@ import {
   duesListItem,
   listMember,
   memberFromSignup,
+  normalizePaymentKind,
   openDuesOf,
   publicMember,
   setPayment,
@@ -50,6 +51,7 @@ import {
   normalizeBroadcastPayload,
   runBroadcast,
 } from './broadcast-mail.mjs'
+import { applyMahnFeesForOpenMonths } from './collection-fees.mjs'
 import {
   PHOTO_REQUEST_CONFIRM,
   membersMissingPortrait,
@@ -2372,7 +2374,7 @@ export function createAdminHandler({
             db.members[index],
             {
               period: String(body.period ?? ''),
-              kind: body.kind === 'day' ? 'day' : body.kind === 'fee' ? 'fee' : 'month',
+              kind: normalizePaymentKind(body.kind),
               status,
               note: String(body.note ?? ''),
             },
@@ -2403,7 +2405,7 @@ export function createAdminHandler({
               next,
               {
                 period: row.period,
-                kind: row.kind === 'day' ? 'day' : row.kind === 'fee' ? 'fee' : 'month',
+                kind: normalizePaymentKind(row.kind),
                 status: 'paid',
                 note: String(body.note ?? 'Tresen: offene Beiträge ausgeglichen'),
               },
@@ -2448,7 +2450,7 @@ export function createAdminHandler({
                 next,
                 {
                   period: item.period,
-                  kind: item.kind === 'day' ? 'day' : item.kind === 'fee' ? 'fee' : 'month',
+                  kind: normalizePaymentKind(item.kind),
                   status: 'paid',
                   note: String(body.note ?? `Tresen: Sammelausgleich ${period}`),
                 },
@@ -2481,7 +2483,7 @@ export function createAdminHandler({
       if (action === 'issueReceipt') {
         const id = String(body.id ?? '')
         const period = String(body.period ?? '')
-        const kind = body.kind === 'day' ? 'day' : body.kind === 'fee' ? 'fee' : 'month'
+        const kind = normalizePaymentKind(body.kind)
         if (!id || !period) {
           json(res, 400, { ok: false, error: 'invalid' })
           return
@@ -2549,7 +2551,7 @@ export function createAdminHandler({
           for (const pick of picks) {
             const id = String(pick.memberId ?? '')
             const period = String(pick.period ?? '')
-            const kind = pick.kind === 'day' ? 'day' : pick.kind === 'fee' ? 'fee' : 'month'
+            const kind = normalizePaymentKind(pick.kind)
             if (!id || !period) continue
             const index = db.members.findIndex((row) => row.id === id)
             if (index < 0) continue
@@ -2658,7 +2660,7 @@ export function createAdminHandler({
           json(res, 409, { ok: false, error: 'hold', reminderHoldUntil: holdUntil })
           return
         }
-        const dues = openDuesOf(current, today)
+        let dues = openDuesOf(current, today)
         if (!dues.openCount) {
           json(res, 400, { ok: false, error: 'no_open' })
           return
@@ -2670,9 +2672,22 @@ export function createAdminHandler({
             return
           }
         }
+        // Ab 1. Mahnung: Mahngebühr vor dem Mail hinterlegen, damit die Summe in der Mail stimmt.
+        let billed = current
+        if (stage === 'mahnung1' || stage === 'mahnung2') {
+          const monthPeriods = (dues.openRows || [])
+            .filter((item) => item.kind === 'month')
+            .map((item) => item.period)
+          billed = applyMahnFeesForOpenMonths(
+            billed,
+            { periods: monthPeriods.length ? monthPeriods : dues.openPeriods, source: 'admin', ref: stage },
+            today,
+          ).member
+          dues = openDuesOf(billed, today)
+        }
         let mailed = 'skipped'
         try {
-          mailed = await sendReminder(env, current, {
+          mailed = await sendReminder(env, billed, {
             stage,
             periods: dues.openPeriods,
             amount: dues.openAmount,
@@ -2695,10 +2710,9 @@ export function createAdminHandler({
         await store.update((fresh) => {
           const index = fresh.members.findIndex((row) => row.id === id)
           if (index < 0) return fresh
-          const row = fresh.members[index]
           fresh.members[index] = {
-            ...row,
-            reminders: [...(row.reminders ?? []), entry].slice(-40),
+            ...billed,
+            reminders: [...(fresh.members[index].reminders ?? []), entry].slice(-40),
             updatedAt: at,
           }
           saved = fresh.members[index]
@@ -3264,7 +3278,7 @@ export function createAdminHandler({
       if (url.searchParams.get('pdf') === 'receipt') {
         const period = String(url.searchParams.get('period') ?? '')
         const kind =
-          url.searchParams.get('kind') === 'day' ? 'day' : url.searchParams.get('kind') === 'fee' ? 'fee' : 'month'
+          normalizePaymentKind(url.searchParams.get('kind'))
         const ready = ensurePayments(row, today)
         const payment = (ready.payments ?? []).find((item) => item.period === period && item.kind === kind)
         if (!payment || payment.status !== 'paid' || !payment.receiptNumber) {

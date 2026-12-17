@@ -413,7 +413,7 @@ export function payStatusThisMonth(member, today = isoDate()) {
   return today < (member.startDate || today) ? 'upcoming' : 'open'
 }
 
-/** Offene oder nicht erhaltene Beiträge (Monate, Day Pass, Aufnahmegebühr). */
+/** Offene oder nicht erhaltene Beiträge (Monate, Day Pass, Aufnahmegebühr, Mahn-/Rücklastschriftgebühren). */
 export function openPaymentRows(member, today = isoDate()) {
   if (billingHeld(member)) return []
   // Widerruf: kein Beitrag mehr. Gekündigte bleiben sichtbar, wenn eine Stripe-Rechnung noch offen ist.
@@ -421,7 +421,11 @@ export function openPaymentRows(member, today = isoDate()) {
   const ready = ensurePayments(member, today)
   return (ready.payments ?? []).filter(
     (row) =>
-      (row.kind === 'month' || row.kind === 'day' || row.kind === 'fee') &&
+      (row.kind === 'month' ||
+        row.kind === 'day' ||
+        row.kind === 'fee' ||
+        row.kind === 'mahnfee' ||
+        row.kind === 'returnfee') &&
       (row.status === 'open' || row.status === 'failed'),
   )
 }
@@ -583,6 +587,12 @@ export function waiveFuturePayments(member, today = isoDate()) {
     }
   })
   return { ...ready, payments, updatedAt: new Date().toISOString() }
+}
+
+export function normalizePaymentKind(value) {
+  const kind = String(value || '')
+  if (kind === 'day' || kind === 'fee' || kind === 'mahnfee' || kind === 'returnfee') return kind
+  return 'month'
 }
 
 export function setPayment(
