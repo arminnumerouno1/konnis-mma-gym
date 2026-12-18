@@ -5778,9 +5778,11 @@ button.admin-chip {
     display: grid;
     grid-template-columns: 1fr 1fr 1.2fr;
     gap: 0;
-    border-top: 0;
+    border: 0;
     background: #050505;
     backdrop-filter: none;
+    /* Überdeckt den #111-Body-Streifen zwischen Footer und Dock */
+    box-shadow: 0 -40px 0 #050505;
   }
 
   .public-dock a {
@@ -5793,6 +5795,7 @@ button.admin-chip {
     font-size: 13px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    background: #050505;
     border-right: 1px solid rgba(255, 255, 255, 0.1);
   }
 
@@ -5802,12 +5805,9 @@ button.admin-chip {
     font-weight: 600;
   }
 
-  .route-home {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-  }
-
   .route-home .footer {
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    background: #050505;
   }
 
   .halle.halle-featured {
