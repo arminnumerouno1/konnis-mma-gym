@@ -201,6 +201,7 @@ p,
 }
 
 .nav.is-solid,
+.nav.is-open,
 .route-join .nav,
 .route-impressum .nav,
 .route-datenschutz .nav,
@@ -214,6 +215,13 @@ p,
   background: rgba(7, 7, 7, 0.86);
   backdrop-filter: blur(16px);
   border-bottom-color: var(--line);
+}
+
+/* Offenes Mobilmenü: volle Deckung, kein helles Band zwischen Leiste und Links */
+.nav.is-open {
+  background: #080808;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
 }
 
 .nav-brand {
@@ -3812,12 +3820,13 @@ p,
     flex-direction: column;
     padding: 18px 22px 24px;
     background: #080808;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.85);
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   }
 
   .nav.is-open .nav-links {
     display: flex;
+    border-top: 0;
   }
 }
 
@@ -3852,6 +3861,7 @@ p,
 
 @media (pointer: coarse) {
   .nav.is-solid,
+  .nav.is-open,
   .route-join .nav,
   .route-impressum .nav,
   .route-datenschutz .nav,
@@ -3864,6 +3874,10 @@ p,
   .route-notfound .nav {
     backdrop-filter: none;
     background: rgba(7, 7, 7, 0.94);
+  }
+
+  .nav.is-open {
+    background: #080808;
   }
 }
 
@@ -5764,9 +5778,9 @@ button.admin-chip {
     display: grid;
     grid-template-columns: 1fr 1fr 1.2fr;
     gap: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(7, 7, 7, 0.96);
-    backdrop-filter: blur(10px);
+    border-top: 0;
+    background: #050505;
+    backdrop-filter: none;
   }
 
   .public-dock a {
