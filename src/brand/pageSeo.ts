@@ -251,7 +251,13 @@ ${PUBLIC_PLANS.map((plan) => `    <p><strong>${escapeHtml(plan.name)}</strong> $
   }
   if (path === '/impressum') {
     const rows = IMPRESSUM.rows
-      .map((row) => `    <p><strong>${escapeHtml(row.label)}:</strong> ${escapeHtml(row.value)}</p>`)
+      .map((row) => {
+        const value =
+          row.label === 'Umsetzung'
+            ? `<a href="${escapeHtml(GYM.siteBy.url)}">${escapeHtml(GYM.siteBy.name)}</a>`
+            : escapeHtml(row.value)
+        return `    <p><strong>${escapeHtml(row.label)}:</strong> ${value}</p>`
+      })
       .join('\n')
     return wrapCrawl(`    <h1>${escapeHtml(IMPRESSUM.title)}</h1>
 ${rows}
